@@ -632,7 +632,7 @@
     border: 1px solid var(--line);
     border-radius: 16px;
     width: 100%;
-    max-width: 760px;
+    max-width: 780px;
     max-height: 92vh;
     display: flex;
     flex-direction: column;
@@ -710,7 +710,7 @@
 
   .summary-box {
     width: 100%;
-    min-height: 340px;
+    min-height: 360px;
     background: #0F172A;
     color: #F8FAFC;
     font-family: 'JetBrains Mono', monospace;
@@ -1327,23 +1327,44 @@
     return `<span class="pill bad">Falta ${falta} (${pct(OBJETIVO - efectividad)})</span>`;
   }
 
-  /* AGRUPADOR DE OBSERVACIONES PARA DIAGNÓSTICO */
-  function agruparObservaciones(rows, filterFn, limit = 5){
+  /* AGRUPADOR COMPLETO DE TODAS LAS OBSERVACIONES NO FINALIZADAS (SIN RECORTAR NINGUNA) */
+  function agruparTodasObservacionesNoFinalizadas(rows){
     const map = new Map();
-    rows.filter(filterFn).forEach(r => {
+    rows.forEach(r => {
+      const estado = r.estado || 'SIN ESTADO';
       const obsRaw = clean(r.observaciones);
-      if (!obsRaw) return;
-      const keyNorm = obsRaw.toUpperCase().replace(/\s+/g, ' ');
+      const textoMostrar = obsRaw ? obsRaw.toUpperCase() : 'SIN OBSERVACIÓN REGISTRADA';
+      const keyNorm = estado + '||' + textoMostrar.replace(/\s+/g, ' ');
       if (!map.has(keyNorm)) {
-        map.set(keyNorm, { texto: obsRaw.toUpperCase(), count: 0, estados: new Set() });
+        map.set(keyNorm, {
+          texto: textoMostrar,
+          estado: estado,
+          count: 0,
+          tieneTexto: Boolean(obsRaw)
+        });
       }
-      const item = map.get(keyNorm);
-      item.count++;
-      if (r.estado) item.estados.add(r.estado);
+      map.get(keyNorm).count++;
     });
-    return [...map.values()]
-      .sort((a, b) => b.count - a.count)
-      .slice(0, limit);
+
+    const prioridadEstado = {
+      'REPROGRAMA': 1,
+      'CANCELADO': 2,
+      'SIN FACILIDADES TECNICAS': 3,
+      'SIN FACILIDADES TÉCNICAS': 3,
+      'AUSENTE': 4,
+      'RESCATE': 5,
+      'EN PROCESO': 6,
+      'EN CAMINO': 7
+    };
+
+    return [...map.values()].sort((a, b) => {
+      const pA = prioridadEstado[a.estado] || 99;
+      const pB = prioridadEstado[b.estado] || 99;
+      if (pA !== pB) return pA - pB;
+      if (b.count !== a.count) return b.count - a.count;
+      if (a.tieneTexto !== b.tieneTexto) return a.tieneTexto ? -1 : 1;
+      return a.texto.localeCompare(b.texto);
+    });
   }
 
   /* GENERADOR DE RESUMEN DE CIERRE Y DIAGNÓSTICO */
@@ -1396,11 +1417,9 @@
       { nombre: 'Derivados a Rescate', cant: t.rescate, pct: t.pctRescate }
     ].filter(c => c.cant > 0).sort((a, b) => b.cant - a.cant);
 
-    // Análisis de la columna Observaciones en órdenes NO finalizadas
+    // TODAS las observaciones de todos los estados diferentes a FINALIZADO
     const noFinalizadas = filtered.filter(r => r.estado !== 'FINALIZADO');
-    const topObsGeneral = agruparObservaciones(noFinalizadas, () => true, 6);
-    const topObsRepro = agruparObservaciones(filtered, r => r.estado === 'REPROGRAMA', 3);
-    const topObsCancel = agruparObservaciones(filtered, r => r.estado === 'CANCELADO', 3);
+    const todasObsNoFinalizadas = agruparTodasObservacionesNoFinalizadas(noFinalizadas);
 
     // Zonas y técnicos con mayor impacto negativo
     const zonasBajoMeta = zonaList
@@ -1452,13 +1471,13 @@
         lines.push(`${idx + 1}. *${c.nombre}:* ${c.cant} OT (${pctDec(c.pct)} del total asignado).`);
       });
 
-      if (topObsGeneral.length) {
+      if (todasObsNoFinalizadas.length) {
         lines.push(``);
-        lines.push(`*Principales motivos detallados (Columna Observaciones):*`);
-        topObsGeneral.forEach(o => {
+        lines.push(`*Detalle completo de observaciones en OT no cerradas (${noFinalizadas.length} OT):*`);
+        todasObsNoFinalizadas.forEach(o => {
           const pctNoFin = noFinalizadas.length ? (o.count / noFinalizadas.length) : 0;
-          const tagEst = [...o.estados].join('/');
-          lines.push(`• *${o.texto}:* ${o.count} casos (${pctDec(pctNoFin)} de las no cerradas) [${tagEst}]`);
+          const etiquetaCaso = o.count === 1 ? '1 caso' : `${o.count} casos`;
+          lines.push(`• *${o.texto}:* ${etiquetaCaso} (${pctDec(pctNoFin)} de las no cerradas) [${o.estado}]`);
         });
       }
 
@@ -1480,11 +1499,12 @@
     } else {
       lines.push(`*2. EVALUACIÓN DE CUMPLIMIENTO*`);
       lines.push(`Se superó el objetivo operativo del 55.0% en *+${pctDec(t.efectividad - OBJETIVO)}* (${t.finalizado} instalaciones completadas de ${metaCant} requeridas).`);
-      if (topObsGeneral.length) {
+      if (todasObsNoFinalizadas.length) {
         lines.push(``);
-        lines.push(`*Principales observaciones en OT no cerradas:*`);
-        topObsGeneral.slice(0, 4).forEach(o => {
-          lines.push(`• *${o.texto}:* ${o.count} casos.`);
+        lines.push(`*Detalle completo de observaciones en OT no cerradas (${noFinalizadas.length} OT):*`);
+        todasObsNoFinalizadas.forEach(o => {
+          const etiquetaCaso = o.count === 1 ? '1 caso' : `${o.count} casos`;
+          lines.push(`• *${o.texto}:* ${etiquetaCaso} [${o.estado}]`);
         });
       } else if (causas.length) {
         lines.push(`Principales mermas controladas: ${causas.slice(0, 3).map(c => `${c.nombre} (${c.cant})`).join(', ')}.`);
