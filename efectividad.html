@@ -272,11 +272,18 @@
     align-items: center;
   }
 
+  .actions-right {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
   .btn {
     background: var(--brand-orange);
     color: #FFFFFF;
     border: none;
-    padding: 9px 18px;
+    padding: 9px 16px;
     border-radius: 8px;
     font-weight: 700;
     font-size: 13px;
@@ -284,6 +291,9 @@
     font-family: inherit;
     transition: all .2s ease;
     box-shadow: 0 4px 12px var(--brand-orange-glow);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .btn:hover { background: var(--brand-orange-hover); }
@@ -298,6 +308,16 @@
   .btn.secondary:hover {
     background: var(--panel-hover);
     border-color: var(--line);
+  }
+
+  .btn.dark {
+    background: #0F172A;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  }
+
+  .btn.dark:hover {
+    background: #1E293B;
   }
 
   /* TARJETAS KPI */
@@ -592,6 +612,138 @@
     border: 1px solid rgba(37, 99, 235, 0.25);
   }
 
+  /* MODAL RESUMEN DE CIERRE */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 760px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel-2);
+  }
+
+  .modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-close {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-close:hover {
+    background: var(--panel-hover);
+    color: var(--text);
+  }
+
+  .modal-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .diag-banner {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .diag-banner.bad {
+    background: var(--red-soft);
+    color: #9F1239;
+    border: 1px solid rgba(225, 29, 72, 0.25);
+  }
+
+  .diag-banner.ok {
+    background: var(--green-soft);
+    color: #166534;
+    border: 1px solid rgba(22, 163, 74, 0.25);
+  }
+
+  .summary-box {
+    width: 100%;
+    min-height: 340px;
+    background: #0F172A;
+    color: #F8FAFC;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #1E293B;
+    resize: vertical;
+    outline: none;
+  }
+
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--panel-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .copy-feedback {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--green);
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+
+  .copy-feedback.show { opacity: 1; }
+
   /* ESTADO VACÍO Y ERRORES */
   .empty {
     border: 2px dashed var(--line);
@@ -654,6 +806,7 @@
     header { align-items: flex-start; flex-direction: column; }
     .loader { width: 100%; align-items: stretch; }
     #dropzone { min-width: 100%; }
+    .actions-right { margin-left: 0; width: 100%; }
   }
 </style>
 </head>
@@ -707,7 +860,13 @@
       <input type="text" id="fBuscar" placeholder="zona o técnico…">
     </div>
     <button class="btn secondary" id="btnReset">Limpiar filtros</button>
-    <button class="btn" id="btnExport" style="margin-left:auto;">Exportar a Excel</button>
+    <div class="actions-right">
+      <button class="btn dark" id="btnResumen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        Resumen de Cierre
+      </button>
+      <button class="btn" id="btnExport">Exportar a Excel</button>
+    </div>
   </div>
 
   <div id="kpiSection"></div>
@@ -719,6 +878,30 @@
     </div>
   </div>
 
+</div>
+
+<!-- MODAL RESUMEN DE CIERRE -->
+<div class="modal-backdrop" id="modalResumen">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>
+        <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--brand-orange);"></span>
+        Resumen Ejecutivo y Diagnóstico de Cierre
+      </h3>
+      <button class="modal-close" id="btnCloseModal" title="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="diag-banner" id="diagBanner"></div>
+      <textarea class="summary-box" id="summaryText" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <span class="copy-feedback" id="copyFeedback">✓ Texto copiado al portapapeles</span>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button class="btn secondary" id="btnCloseModal2">Cerrar</button>
+        <button class="btn" id="btnCopyResumen">Copiar Resumen</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <footer>
@@ -777,6 +960,23 @@
 
   function clean(v){ return (v===undefined||v===null) ? '' : String(v).trim(); }
 
+  function pickField(row, candidates){
+    for (const c of candidates){
+      if (row[c] !== undefined && row[c] !== null && String(row[c]).trim() !== '') {
+        return clean(row[c]);
+      }
+    }
+    const keys = Object.keys(row);
+    for (const k of keys){
+      const normK = k.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      for (const c of candidates){
+        const normC = c.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        if (normK === normC && String(row[k]).trim() !== '') return clean(row[k]);
+      }
+    }
+    return '';
+  }
+
   function getSedeTecnico(tecnico){
     const norm = clean(tecnico)
       .toUpperCase()
@@ -810,7 +1010,8 @@
         estado: clean(r['Estado']).toUpperCase().replace(/\s+/g, ' '),
         tecnico: tecnico,
         sede: getSedeTecnico(tecnico),
-        tramo: clean(r['Tramo'])
+        tramo: clean(r['Tramo']),
+        observaciones: pickField(r, ['Observaciones', 'OBSERVACIONES', 'Observacion', 'OBSERVACION', 'Motivo', 'MOTIVO'])
       };
     }).filter(r => r.distrito || r.tecnico);
   }
@@ -842,6 +1043,21 @@
     render();
   });
   document.getElementById('btnExport').addEventListener('click', exportExcel);
+  document.getElementById('btnResumen').addEventListener('click', openResumenModal);
+  document.getElementById('btnCloseModal').addEventListener('click', closeResumenModal);
+  document.getElementById('btnCloseModal2').addEventListener('click', closeResumenModal);
+  document.getElementById('modalResumen').addEventListener('click', e => {
+    if (e.target.id === 'modalResumen') closeResumenModal();
+  });
+  document.getElementById('btnCopyResumen').addEventListener('click', () => {
+    const txt = document.getElementById('summaryText');
+    txt.select();
+    navigator.clipboard.writeText(txt.value).then(() => {
+      const fb = document.getElementById('copyFeedback');
+      fb.classList.add('show');
+      setTimeout(() => fb.classList.remove('show'), 2200);
+    });
+  });
 
   function getFilteredRows(){
     const sede = document.getElementById('fSede').value;
@@ -921,6 +1137,7 @@
   }
 
   function pct(x){ return (x*100).toFixed(0) + '%'; }
+  function pctDec(x){ return (x*100).toFixed(1) + '%'; }
 
   function buildLayout(){
     if (layoutBuilt) return;
@@ -1108,6 +1325,186 @@
     const objetivoCant = Math.ceil(asignados * OBJETIVO);
     const falta = objetivoCant - finalizado;
     return `<span class="pill bad">Falta ${falta} (${pct(OBJETIVO - efectividad)})</span>`;
+  }
+
+  /* AGRUPADOR DE OBSERVACIONES PARA DIAGNÓSTICO */
+  function agruparObservaciones(rows, filterFn, limit = 5){
+    const map = new Map();
+    rows.filter(filterFn).forEach(r => {
+      const obsRaw = clean(r.observaciones);
+      if (!obsRaw) return;
+      const keyNorm = obsRaw.toUpperCase().replace(/\s+/g, ' ');
+      if (!map.has(keyNorm)) {
+        map.set(keyNorm, { texto: obsRaw.toUpperCase(), count: 0, estados: new Set() });
+      }
+      const item = map.get(keyNorm);
+      item.count++;
+      if (r.estado) item.estados.add(r.estado);
+    });
+    return [...map.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, limit);
+  }
+
+  /* GENERADOR DE RESUMEN DE CIERRE Y DIAGNÓSTICO */
+  function openResumenModal(){
+    if (!rawRows.length) return;
+    const sede = document.getElementById('fSede').value || 'TODAS LAS SEDES';
+    const negocio = document.getElementById('fNegocio').value || 'TODOS';
+    const tramo = document.getElementById('fTramo').value || 'TODOS';
+    const search = document.getElementById('fBuscar').value.trim().toLowerCase();
+
+    let filtered = getFilteredRows();
+    if (search){
+      filtered = filtered.filter(r =>
+        r.distrito.toLowerCase().includes(search) ||
+        r.tecnico.toLowerCase().includes(search)
+      );
+    }
+
+    const t = totals(aggregate(filtered, () => 'ALL'));
+    const zonaList = aggregate(filtered, r => r.distrito);
+    const tecList = aggregate(filtered, r => r.tecnico);
+    const tecnicosActivos = tecList.length;
+    const prodProm = tecnicosActivos > 0 ? (t.finalizado / tecnicosActivos).toFixed(1) : '0.0';
+
+    const cumpleMeta = t.efectividad >= OBJETIVO;
+    const metaCant = Math.ceil(t.asignados * OBJETIVO);
+    const brechaCant = Math.max(0, metaCant - t.finalizado);
+    const brechaPct = Math.max(0, OBJETIVO - t.efectividad);
+
+    // Banner visual superior
+    const banner = document.getElementById('diagBanner');
+    if (t.asignados === 0){
+      banner.className = 'diag-banner bad';
+      banner.textContent = 'No hay registros en el filtro seleccionado para generar el diagnóstico.';
+    } else if (cumpleMeta){
+      banner.className = 'diag-banner ok';
+      banner.textContent = `META CUMPLIDA (${pctDec(t.efectividad)} vs 55.0% objetivo). Se superó la meta por +${pctDec(t.efectividad - OBJETIVO)} (${t.finalizado} de ${t.asignados} OT finalizadas).`;
+    } else {
+      banner.className = 'diag-banner bad';
+      banner.textContent = `CIERRE POR DEBAJO DEL OBJETIVO (${pctDec(t.efectividad)} vs 55.0% meta). Faltaron ${brechaCant} instalaciones (${pctDec(brechaPct)}) para alcanzar las ${metaCant} OT requeridas.`;
+    }
+
+    // Construcción de motivos por estado (ordenados por impacto)
+    const causas = [
+      { nombre: 'Reprogramaciones', cant: t.reprograma, pct: t.pctRepro },
+      { nombre: 'Cancelaciones', cant: t.cancelado, pct: t.pctCancel },
+      { nombre: 'OT abiertas sin cierre (En Proceso + En Camino + Pendientes)', cant: t.enProceso + t.enCamino + t.pendiente, pct: t.asignados ? (t.enProceso + t.enCamino + t.pendiente)/t.asignados : 0 },
+      { nombre: 'Sin Facilidades Técnicas (FFTT)', cant: t.sinFftt, pct: t.pctSinFftt },
+      { nombre: 'Clientes Ausentes', cant: t.ausente, pct: t.pctAusente },
+      { nombre: 'Derivados a Rescate', cant: t.rescate, pct: t.pctRescate }
+    ].filter(c => c.cant > 0).sort((a, b) => b.cant - a.cant);
+
+    // Análisis de la columna Observaciones en órdenes NO finalizadas
+    const noFinalizadas = filtered.filter(r => r.estado !== 'FINALIZADO');
+    const topObsGeneral = agruparObservaciones(noFinalizadas, () => true, 6);
+    const topObsRepro = agruparObservaciones(filtered, r => r.estado === 'REPROGRAMA', 3);
+    const topObsCancel = agruparObservaciones(filtered, r => r.estado === 'CANCELADO', 3);
+
+    // Zonas y técnicos con mayor impacto negativo
+    const zonasBajoMeta = zonaList
+      .filter(z => z.efectividad < OBJETIVO)
+      .map(z => ({ ...z, deficit: Math.ceil(z.asignados * OBJETIVO) - z.finalizado }))
+      .sort((a, b) => b.deficit - a.deficit || a.efectividad - b.efectividad)
+      .slice(0, 4);
+
+    const tecBajoMeta = tecList
+      .filter(tc => tc.efectividad < OBJETIVO)
+      .map(tc => ({ ...tc, deficit: Math.ceil(tc.asignados * OBJETIVO) - tc.finalizado }))
+      .sort((a, b) => b.deficit - a.deficit || a.efectividad - b.efectividad)
+      .slice(0, 4);
+
+    const tecTop = [...tecList]
+      .filter(tc => tc.asignados >= 2 && tc.efectividad >= OBJETIVO)
+      .sort((a, b) => b.efectividad - a.efectividad || b.finalizado - a.finalizado)
+      .slice(0, 3);
+
+    const hoy = new Date();
+    const fechaStr = String(hoy.getDate()).padStart(2,'0') + '/' + String(hoy.getMonth()+1).padStart(2,'0') + '/' + hoy.getFullYear();
+
+    let lines = [];
+    lines.push(`*REPORTE DE CIERRE OPERATIVO — PERÚ FIBRA*`);
+    lines.push(`📅 Fecha: ${fechaStr} | Sede: ${sede}`);
+    if (negocio !== 'TODOS' || tramo !== 'TODOS') {
+      lines.push(`🔎 Filtro: Negocio: ${negocio} | Tramo: ${tramo}`);
+    }
+    lines.push(``);
+    lines.push(`*1. RECUENTO GENERAL DEL DÍA*`);
+    lines.push(`• Asignados: ${t.asignados} OT (${tecnicosActivos} técnicos activos)`);
+    lines.push(`• Finalizados (Efectivos): ${t.finalizado} OT (*${pctDec(t.efectividad)}* — Meta: 55.0%)`);
+    lines.push(`• Productividad operativa: *${pctDec(t.productividad)}* (${prodProm} efec/téc)`);
+    lines.push(`• Reprogramados: ${t.reprograma} (${pctDec(t.pctRepro)}) | Cancelados: ${t.cancelado} (${pctDec(t.pctCancel)})`);
+    if (t.enProceso + t.enCamino + t.pendiente > 0) {
+      lines.push(`• En curso / Pendientes: ${t.enProceso + t.enCamino + t.pendiente} (Proc: ${t.enProceso} | Cam: ${t.enCamino} | Pend: ${t.pendiente})`);
+    }
+    if (t.sinFftt + t.ausente + t.rescate > 0) {
+      lines.push(`• Incidencias de campo: Sin FFTT: ${t.sinFftt} | Ausentes: ${t.ausente} | Rescate: ${t.rescate}`);
+    }
+
+    lines.push(``);
+    if (!cumpleMeta) {
+      lines.push(`*2. MOTIVO DE CIERRE POR DEBAJO DEL OBJETIVO (55%)*`);
+      lines.push(`El cierre quedó *${pctDec(brechaPct)}* por debajo de la meta (faltaron *${brechaCant} instalaciones* para llegar a ${metaCant} OT).`);
+      lines.push(``);
+      lines.push(`*Distribución por estado de no cierre:*`);
+      causas.forEach((c, idx) => {
+        lines.push(`${idx + 1}. *${c.nombre}:* ${c.cant} OT (${pctDec(c.pct)} del total asignado).`);
+      });
+
+      if (topObsGeneral.length) {
+        lines.push(``);
+        lines.push(`*Principales motivos detallados (Columna Observaciones):*`);
+        topObsGeneral.forEach(o => {
+          const pctNoFin = noFinalizadas.length ? (o.count / noFinalizadas.length) : 0;
+          const tagEst = [...o.estados].join('/');
+          lines.push(`• *${o.texto}:* ${o.count} casos (${pctDec(pctNoFin)} de las no cerradas) [${tagEst}]`);
+        });
+      }
+
+      if (zonasBajoMeta.length) {
+        lines.push(``);
+        lines.push(`*3. ZONAS QUE MÁS IMPACTARON EL RESULTADO*`);
+        zonasBajoMeta.forEach(z => {
+          lines.push(`• *${z.key}:* ${z.finalizado}/${z.asignados} (${pct(z.efectividad)}) — déficit de ${z.deficit} OT (Rep: ${z.reprograma}, Canc: ${z.cancelado}).`);
+        });
+      }
+
+      if (tecBajoMeta.length) {
+        lines.push(``);
+        lines.push(`*4. CUADRILLAS CON MAYOR BRECHA VS META*`);
+        tecBajoMeta.forEach(tc => {
+          lines.push(`• *${tc.key}:* ${tc.finalizado}/${tc.asignados} (${pct(tc.efectividad)}) — faltaron ${tc.deficit} OT.`);
+        });
+      }
+    } else {
+      lines.push(`*2. EVALUACIÓN DE CUMPLIMIENTO*`);
+      lines.push(`Se superó el objetivo operativo del 55.0% en *+${pctDec(t.efectividad - OBJETIVO)}* (${t.finalizado} instalaciones completadas de ${metaCant} requeridas).`);
+      if (topObsGeneral.length) {
+        lines.push(``);
+        lines.push(`*Principales observaciones en OT no cerradas:*`);
+        topObsGeneral.slice(0, 4).forEach(o => {
+          lines.push(`• *${o.texto}:* ${o.count} casos.`);
+        });
+      } else if (causas.length) {
+        lines.push(`Principales mermas controladas: ${causas.slice(0, 3).map(c => `${c.nombre} (${c.cant})`).join(', ')}.`);
+      }
+      if (tecTop.length) {
+        lines.push(``);
+        lines.push(`*3. CUADRILLAS DESTACADAS*`);
+        tecTop.forEach(tc => {
+          lines.push(`• *${tc.key}:* ${tc.finalizado}/${tc.asignados} (${pct(tc.efectividad)}).`);
+        });
+      }
+    }
+
+    document.getElementById('summaryText').value = lines.join('\n');
+    document.getElementById('copyFeedback').classList.remove('show');
+    document.getElementById('modalResumen').classList.add('open');
+  }
+
+  function closeResumenModal(){
+    document.getElementById('modalResumen').classList.remove('open');
   }
 
   function exportExcel(){
