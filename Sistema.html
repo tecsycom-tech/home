@@ -1,0 +1,3066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DATA_PFWIN</title>
+  
+  <!-- Favicon / Ícono del Sistema -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Crect x='17' y='15' width='30' height='38' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='24' y='9' width='16' height='10' rx='3' fill='white'/%3E%3Cpath d='M25 35l6 6 11-13' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Crect x='17' y='15' width='30' height='38' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='24' y='9' width='16' height='10' rx='3' fill='white'/%3E%3Cpath d='M25 35l6 6 11-13' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0f172a">
+
+  <!-- Fonts & Tailwind CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff', 100: '#e0f2fe', 500: '#0284c7', 600: '#0369a1', 700: '#075985', 900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .tab-active { border-bottom: 3px solid #0284c7; color: #0284c7; font-weight: 700; background-color: #ffffff; }
+
+    /* Reporte de técnicos — estilo moderno claro */
+    .rep-table { border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+    .rep-table col.rep-col-n { width: 150px; }
+    .rep-table col.rep-col-d { width: 46px; }
+    .rep-table col.rep-col-e { width: 58px; }
+    .rep-table .efe-pct { display:inline-block; min-width:40px; padding:2px 6px; border-radius:999px; font-weight:900; font-size:12px; }
+    .rep-table .efe-ok { background:#d1fae5; color:#047857; }
+    .rep-table .efe-bad { background:#fee2e2; color:#b91c1c; }
+    .rep-table .efe-tag { display:inline-block; padding:2px 6px; border-radius:6px; font-weight:900; font-size:10px; letter-spacing:.03em; }
+    .rep-table .efe-tag.efe-ok { background:#047857; color:#fff; }
+    .rep-table .efe-tag.efe-bad { background:#b91c1c; color:#fff; }
+    .rep-table tfoot .efe-pct, .rep-table tfoot .efe-tag { font-size:11px; }
+    .rep-table thead th { background:#f8fafc; color:#475569; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.4px; padding:0; border-bottom:2px solid #e2e8f0; border-left:1px solid #eef2f7; height:118px; vertical-align:bottom; }
+    .rep-table thead th.rep-name { text-align:left; vertical-align:middle; padding-left:10px; border-left:0; font-size:10px; }
+    .rep-table thead th.rep-t { color:#c2410c; background:#fff7ed; }
+    .rep-table thead th.rep-tot { color:#0f172a; background:#f1f5f9; }
+    .rep-vt { writing-mode: vertical-rl; transform: rotate(180deg); white-space:nowrap; margin:0 auto; padding:8px 0; }
+    .rep-table tbody td { text-align:center; padding:7px 0; border-bottom:1px solid #f1f5f9; border-left:1px solid #f1f5f9; color:#cbd5e1; font-weight:600; }
+    .rep-table tbody tr:nth-child(even) td { background:#fcfdff; }
+    .rep-table tbody tr:hover td { background:#fffaf5; }
+    .rep-table td.rep-n { text-align:left; padding-left:10px; border-left:0; color:#1e293b; font-weight:700; text-transform:uppercase; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rep-chip { display:inline-block; min-width:26px; padding:2px 6px; border-radius:999px; font-weight:800; font-size:12px; }
+    .rep-c-programado { background:#fef3c7; color:#b45309; }
+    .rep-c-coordinado { background:#ccfbf1; color:#0f766e; }
+    .rep-c-en-camino { background:#cffafe; color:#0e7490; }
+    .rep-c-en-proceso { background:#ede9fe; color:#6d28d9; }
+    .rep-c-finalizado { background:#d1fae5; color:#047857; }
+    .rep-c-reprograma { background:#fce7f3; color:#be185d; }
+    .rep-c-otros { background:#e2e8f0; color:#475569; }
+    .rep-c-t { background:#ffedd5; color:#c2410c; }
+    .rep-table td.rep-total { color:#0f172a; font-weight:900; font-size:13px; background:#f8fafc !important; }
+    .rep-table tfoot td { background:#fff7ed; color:#c2410c; font-weight:900; font-size:13px; text-align:center; padding:9px 0; border-top:2px solid #fdba74; border-left:1px solid #ffedd5; }
+    .rep-table tfoot td.rep-n { color:#9a3412; text-align:left; padding-left:10px; font-size:11px; border-left:0; }
+    .rep-card { width:fit-content; max-width:100%; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.04); padding:16px; }
+    .rep-kpi { background:linear-gradient(180deg,#fff,#f8fafc); border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .tramo-pill-active { background-color: #0284c7 !important; color: #ffffff !important; border-color: #0284c7 !important; }
+    table { min-width: 1400px; border-collapse: collapse; }
+    th { position: relative; user-select: none; }
+    #mainTable thead tr, #mainTable thead th {
+      background-color: #FF5A0A !important;
+      color: #ffffff !important;
+    }
+    #mainTable thead th { border-right: 1px solid rgba(255,255,255,0.25); }
+    #mainTable thead th:last-child { border-right: none; }
+    #mainTable thead .resizer:hover, #mainTable thead .resizing { background-color: #ffffff; }
+    .resizer {
+      position: absolute; right: 0; top: 0; bottom: 0; width: 6px;
+      cursor: col-resize; user-select: none; touch-action: none;
+    }
+    .resizer:hover, .resizing { background-color: #0284c7; }
+    
+    @keyframes pulse-alert {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .alert-rojo { animation: pulse-alert 1.5s infinite; }
+
+    .row-time-alert {
+      background-color: rgba(254, 226, 226, 0.7) !important;
+    }
+    .row-time-alert:hover {
+      background-color: rgba(254, 202, 202, 0.85) !important;
+    }
+
+    @keyframes duplicate-border-pulse {
+      0%, 100% {
+        outline: 3px solid #ef4444;
+        box-shadow: inset 0 0 8px rgba(239, 68, 68, 0.4);
+      }
+      50% {
+        outline: 3px solid #7f1d1d;
+        box-shadow: inset 0 0 2px rgba(127, 29, 29, 0.2);
+      }
+    }
+    .row-duplicate-alert {
+      animation: duplicate-border-pulse 1s infinite !important;
+      outline-offset: -3px;
+      position: relative;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col relative">
+
+  <script>
+    const SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbybLem7TwtmVbu29DyV6dg_1iar82mq0YrqdfVdP0aOsIU7-EeQancPrmxnWOybY16JEw/exec";
+  </script>
+
+  <!-- Datalist con Lista Frecuente de Técnicos -->
+  <datalist id="listaTecnicos">
+    <option value="TE052 JOSEP ROBERTO FABIAN POMAZONGO"></option>
+    <option value="TE007 EFRAÍN TITO HUAMAN"></option>
+    <option value="TE047 MANUEL MARTIN JOEL YERSON"></option>
+    <option value="TE023 EDISON PAGAN ATENCIO"></option>
+    <option value="TE060 JHON ALEXANDER JAIMES CASTILLO"></option>
+    <option value="TE028 JUAN CARLOS ALBAN SANDOVAL"></option>
+    <option value="TE026 OMAR RUBENS PALOMINO GASPAR"></option>
+    <option value="TECSYCOM SGI JORGE JESUS CHAFLOQUE SIESQUEN"></option>
+    <option value="TECSYCOM SGI JONNY RAFAEL VEGA CADILLO"></option>
+    <option value="TECSYCOM SGI LUIS ANGEL CARRION DIAZ"></option>
+  </datalist>
+
+  <!-- Notificación Toast Popup -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 ease-in-out bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center space-x-3">
+    <div class="p-1 bg-emerald-500 rounded-full text-white flex-shrink-0" id="toastIconContainer">
+      <i data-lucide="check" class="w-4 h-4" id="toastIcon"></i>
+    </div>
+    <div>
+      <p class="text-xs font-bold" id="toastTitle">¡Guardado Exitosamente!</p>
+      <p class="text-[10px] text-slate-300" id="toastMessage">El registro fue actualizado y sincronizado.</p>
+    </div>
+  </div>
+
+  <!-- Header Principal -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-brand-500 rounded-lg text-white">
+          <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">Control Operativo de Campo — TECSYCOM</h1>
+          <p class="text-xs text-slate-400">Ordenamiento por Estado & Sincronización Inteligente</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center space-x-3 flex-wrap">
+        <!-- BOTÓN 1: Guardar Hoja Diaria en Google Sheet -->
+        <button onclick="saveDailySheetInGoogleSheets()" class="flex items-center space-x-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span>Guardar Hoja Diaria</span>
+        </button>
+
+        <!-- BOTÓN 2: Crear Nueva Hoja Día en Google Sheet -->
+        <button onclick="createNewDaySheetInGoogleSheets()" class="flex items-center space-x-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow-sm transition" title="Crear una hoja limpia en el Google Sheet para el nuevo día">
+          <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+          <span>Nueva Hoja Día</span>
+        </button>
+
+        <div class="flex items-center space-x-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+          <label class="flex items-center cursor-pointer space-x-2">
+            <input type="checkbox" id="toggleDupAlert" class="sr-only peer" checked onchange="toggleDuplicateAlerts(this.checked)">
+            <div class="w-8 h-4 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-rose-600 relative"></div>
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1">
+              <i data-lucide="bell" class="w-3.5 h-3.5 text-rose-400"></i>
+              <span class="hidden sm:inline">Alertas DNI Duplicado</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="text-xs font-mono bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 text-emerald-400 flex items-center space-x-2">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span id="liveClock">00:00:00</span>
+        </div>
+
+        <div id="syncStatus" class="flex items-center space-x-2 text-xs px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-slate-500" id="syncDot"></span>
+          <span id="syncText">Listo</span>
+        </div>
+        <button onclick="fetchFromGoogleSheets()" class="flex items-center space-x-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Sincronizar Sheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-[98%] mx-auto px-4 py-5 flex-grow w-full space-y-5">
+
+    <!-- Panel Superior -->
+    <div class="grid grid-cols-1 xl:grid-cols-4 gap-5">
+      
+      <!-- Carga de CSV / AppSheet -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-slate-800 uppercase flex items-center space-x-1.5">
+              <i data-lucide="upload-cloud" class="w-4 h-4 text-brand-500"></i>
+              <span>Carga de CSV / AppSheet</span>
+            </h2>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3">
+            Carga tu archivo actualizado de AppSheet.
+          </p>
+        </div>
+
+        <label class="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
+          <div class="flex flex-col items-center justify-center pt-2 pb-2">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-slate-400 mb-1"></i>
+            <p class="text-xs text-slate-600 font-medium"><span class="text-brand-600 font-semibold">Seleccionar CSV / Excel</span></p>
+          </div>
+          <input type="file" id="csvFileInput" accept=".csv,.txt,.xlsx,.xls" class="hidden" onchange="handleFileSelect(event)">
+        </label>
+      </div>
+
+      <!-- Carga de XLS / Megalogic (WIN) -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-slate-800 uppercase flex items-center space-x-1.5">
+              <i data-lucide="file-cog" class="w-4 h-4 text-[#FF5A0A]"></i>
+              <span>Carga de XLS / Megalogic</span>
+            </h2>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3">
+            Transforma automáticamente la estructura WIN/Megalogic al formato estandarizado.
+          </p>
+        </div>
+
+        <label class="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed border-orange-300 rounded-lg cursor-pointer bg-orange-50/40 hover:bg-orange-50 transition">
+          <div class="flex flex-col items-center justify-center pt-2 pb-2">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-[#FF5A0A] mb-1"></i>
+            <p class="text-xs text-slate-600 font-medium"><span class="text-[#FF5A0A] font-semibold">Seleccionar Megalogic (.xlsx)</span></p>
+          </div>
+          <input type="file" id="megalogicFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleMegalogicFileSelect(event)">
+        </label>
+      </div>
+
+      <!-- Resumen & Exportación -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 xl:col-span-2 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold text-slate-800 uppercase flex items-center space-x-1.5">
+            <i data-lucide="timer" class="w-4 h-4 text-brand-500"></i>
+            <span>Resumen Operativo & Estado de Dilación</span>
+          </h2>
+          <div class="flex items-center space-x-2">
+            <button onclick="exportToExcel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Exportar Todo (.xlsx)</span>
+            </button>
+            <span class="text-xs text-slate-500 font-semibold" id="totalRecordsBadge">Total: 0</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 my-1">
+          <div class="bg-rose-50 p-2 rounded-lg border border-rose-200" title="Órdenes en alerta de tiempo">
+            <p class="text-[10px] font-bold text-rose-800 uppercase flex items-center space-x-1">
+              <span class="w-2 h-2 rounded-full bg-rose-600"></span><span>En Alerta Tiempo</span>
+            </p>
+            <p class="text-base font-extrabold text-rose-600 mt-0.5" id="cntAlertado">0</p>
+          </div>
+          <div class="bg-amber-50 p-2 rounded-lg border border-amber-200">
+            <p class="text-[10px] font-bold text-amber-800 uppercase flex items-center space-x-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Próximo Limite</span>
+            </p>
+            <p class="text-base font-extrabold text-amber-600 mt-0.5" id="cntProximo">0</p>
+          </div>
+          <div class="bg-purple-50 p-2 rounded-lg border border-purple-100">
+            <p class="text-[10px] font-bold text-purple-700 uppercase">En Proceso</p>
+            <p class="text-base font-extrabold text-purple-600 mt-0.5" id="cntProceso">0</p>
+          </div>
+          <div class="bg-cyan-50 p-2 rounded-lg border border-cyan-100">
+            <p class="text-[10px] font-bold text-cyan-700 uppercase">En Camino</p>
+            <p class="text-base font-extrabold text-cyan-600 mt-0.5" id="cntCamino">0</p>
+          </div>
+          <div class="bg-emerald-50 p-2 rounded-lg border border-emerald-100">
+            <p class="text-[10px] font-bold text-emerald-700 uppercase">Finalizados</p>
+            <p class="text-base font-extrabold text-emerald-600 mt-0.5" id="cntFinalizado">0</p>
+          </div>
+          <div class="bg-red-50 p-2 rounded-lg border border-red-300">
+            <p class="text-[10px] font-bold text-red-800 uppercase flex items-center space-x-1">
+              <i data-lucide="copy" class="w-3 h-3 text-red-600"></i><span>DNIs Duplicados</span>
+            </p>
+            <p class="text-base font-extrabold text-red-600 mt-0.5" id="cntDuplicados">0</p>
+          </div>
+        </div>
+
+        <div class="mt-2 flex space-x-2">
+          <div class="relative flex-grow">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2 text-slate-400"></i>
+            <input type="text" id="searchInput" onkeyup="filterData()" placeholder="Buscar por cliente, DNI, técnico o código..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <button onclick="clearSearch()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs rounded-lg font-medium transition">Limpiar</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Resultado de la Comparación -->
+    <div id="panelComparacion" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-xs font-bold text-slate-800 uppercase flex items-center space-x-1.5">
+          <i data-lucide="list-checks" class="w-4 h-4 text-brand-500"></i>
+          <span>Resultado de la Comparación</span>
+          <span id="cmpHora" class="text-[10px] font-medium text-slate-400 normal-case ml-2"></span>
+        </h3>
+        <button onclick="document.getElementById('panelComparacion').classList.add('hidden')" title="Ocultar" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-center">
+          <p class="text-[10px] text-emerald-700 font-bold uppercase tracking-wider">Nuevos Registros</p>
+          <p id="cmpNuevos" class="text-xl font-black text-emerald-600">0</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-center">
+          <p class="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Cambiaron de Estado</p>
+          <p id="cmpCambios" class="text-xl font-black text-amber-600">0</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-center">
+          <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Sin Modificación</p>
+          <p id="cmpSinCambio" class="text-xl font-black text-slate-600">0</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-56 overflow-y-auto">
+        <table class="w-full text-left text-xs text-slate-600" style="min-width:0">
+          <thead class="bg-slate-100 text-slate-700 uppercase font-semibold border-b border-slate-200 sticky top-0">
+            <tr>
+              <th class="p-2">Acción</th>
+              <th class="p-2">IDoperacion</th>
+              <th class="p-2">Cliente</th>
+              <th class="p-2">Cuadrilla</th>
+              <th class="p-2">Estado Anterior</th>
+              <th class="p-2">Estado Nuevo</th>
+              <th class="p-2">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="cmpBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Órdenes sin Cuadrilla Asignada -->
+    <div id="panelSinCuadrilla" class="hidden bg-amber-50/60 rounded-xl border border-amber-200 p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-2 pb-2 border-b border-amber-200/60">
+        <div class="flex items-center gap-2">
+          <span class="p-1.5 bg-amber-500 text-white rounded-md"><i data-lucide="user-x" class="w-3.5 h-3.5"></i></span>
+          <h3 class="text-sm font-bold text-amber-900">Órdenes sin Cuadrilla Asignada</h3>
+        </div>
+        <span id="badgeSinCuadrilla" class="bg-amber-200 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-md">0 Órdenes</span>
+      </div>
+      <div class="overflow-x-auto border border-amber-200 rounded-lg max-h-56 overflow-y-auto bg-white">
+        <table class="w-full text-left text-xs" style="min-width:0">
+          <thead class="bg-amber-100/80 text-amber-900 font-bold border-b border-amber-200 sticky top-0 whitespace-nowrap">
+            <tr>
+              <th class="p-2">IDoperacion</th>
+              <th class="p-2">Estado</th>
+              <th class="p-2">DNI Cliente</th>
+              <th class="p-2">Nom Cliente</th>
+              <th class="p-2">Dirección Cliente</th>
+              <th class="p-2">Distrito</th>
+              <th class="p-2">Teléfono</th>
+              <th class="p-2">Cuadrilla</th>
+            </tr>
+          </thead>
+          <tbody id="tblSinCuadrilla" class="divide-y divide-amber-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tabla Única Integrada -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      
+      <!-- Pestañas de Estado & Reporte -->
+      <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 overflow-x-auto">
+        <button onclick="switchTab('Hoja 1')" id="tab-Hoja 1" class="tab-button px-4 py-2.5 text-xs font-semibold text-slate-600 flex items-center space-x-2 tab-active whitespace-nowrap">
+          <i data-lucide="database" class="w-4 h-4 text-brand-600"></i>
+          <span>Hoja (General)</span>
+          <span class="bg-slate-200 text-slate-700 text-[10px] px-2 py-0.5 rounded-full font-bold ml-1" id="badge-Hoja 1">0</span>
+        </button>
+        
+        <button onclick="switchTab('PENDIENTE')" id="tab-PENDIENTE" class="tab-button px-4 py-2.5 text-xs font-semibold text-slate-600 flex items-center space-x-2 whitespace-nowrap">
+          <i data-lucide="clock" class="w-4 h-4 text-sky-500"></i>
+          <span>PENDIENTES</span>
+          <span class="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full font-bold ml-1" id="badge-PENDIENTE">0</span>
+        </button>
+
+        <button onclick="switchTab('REPROGRAMA')" id="tab-REPROGRAMA" class="tab-button px-4 py-2.5 text-xs font-semibold text-slate-600 flex items-center space-x-2 whitespace-nowrap">
+          <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-500"></i>
+          <span>REPROGRAMA</span>
+          <span class="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-bold ml-1" id="badge-REPROGRAMA">0</span>
+        </button>
+
+        <button onclick="switchTab('CANCELADO')" id="tab-CANCELADO" class="tab-button px-4 py-2.5 text-xs font-semibold text-slate-600 flex items-center space-x-2 whitespace-nowrap">
+          <i data-lucide="x-circle" class="w-4 h-4 text-rose-500"></i>
+          <span>CANCELADO / DESESTIMADOS</span>
+          <span class="bg-rose-100 text-rose-800 text-[10px] px-2 py-0.5 rounded-full font-bold ml-1" id="badge-CANCELADO">0</span>
+        </button>
+
+        <!-- Pestaña: Reporte por Técnico y Estado (Lima y Chiclayo) -->
+        <button onclick="switchTab('REPORTE_TECNICOS')" id="tab-REPORTE_TECNICOS" class="tab-button px-4 py-2.5 text-xs font-semibold text-slate-600 flex items-center space-x-2 whitespace-nowrap">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+          <span>Reporte Técnicos (Lima / Chiclayo)</span>
+        </button>
+      </div>
+
+      <!-- Barra de Filtros Rápidos por Tramos de Atención -->
+      <div id="tramosFilterBar" class="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-bold text-slate-600 uppercase flex items-center gap-1 mr-2">
+          <i data-lucide="filter" class="w-3.5 h-3.5 text-brand-600"></i> Filtrar Tramo:
+        </span>
+        <button onclick="setTramoFilter('ALL')" id="pill-tramo-ALL" class="px-3 py-1 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-300 shadow-xs tramo-pill-active transition">
+          Todos (<span id="count-tramo-ALL">0</span>)
+        </button>
+        <button onclick="setTramoFilter('08AM-12PM')" id="pill-tramo-08AM-12PM" class="px-3 py-1 rounded-full text-xs font-semibold bg-white text-sky-800 border border-sky-300 hover:bg-sky-50 transition">
+          08AM-12PM (<span id="count-tramo-08AM-12PM">0</span>)
+        </button>
+        <button onclick="setTramoFilter('12PM-16PM')" id="pill-tramo-12PM-16PM" class="px-3 py-1 rounded-full text-xs font-semibold bg-white text-amber-800 border border-amber-300 hover:bg-amber-50 transition">
+          12PM-16PM (<span id="count-tramo-12PM-16PM">0</span>)
+        </button>
+        <button onclick="setTramoFilter('16PM-20PM')" id="pill-tramo-16PM-20PM" class="px-3 py-1 rounded-full text-xs font-semibold bg-white text-indigo-800 border border-indigo-300 hover:bg-indigo-50 transition">
+          16PM-20PM (<span id="count-tramo-16PM-20PM">0</span>)
+        </button>
+      </div>
+
+      <!-- Contenedor Principal de Visualización -->
+      <div class="p-0 overflow-x-auto custom-scrollbar max-h-[600px]">
+        
+        <!-- Tabla Estándar -->
+        <div id="tableViewContainer">
+          <table id="mainTable" class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr id="tableHeaders" class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10"></tr>
+            </thead>
+            <tbody id="dataTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Vista Reporte de Técnicos con Selección de Hoja Guardada -->
+        <div id="reportViewContainer" class="hidden p-6 space-y-6">
+          
+          <!-- Select para elegir la hoja/día a reportar -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="calendar" class="w-5 h-5 text-brand-600"></i>
+              <div>
+                <h4 class="text-xs font-bold text-slate-800 uppercase">Seleccionar Hoja / Fecha a Consultar</h4>
+                <p class="text-[11px] text-slate-500">Consulta reportes de días anteriores guardados en Google Sheets.</p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-2">
+              <select id="selectSheetReport" onchange="loadReportForSelectedSheet(this.value)" class="text-xs border border-slate-300 bg-white font-bold text-slate-700 rounded-lg p-2 focus:ring-2 focus:ring-brand-500">
+                <option value="Hoja 1">Hoja 1 (Actual / Principal)</option>
+              </select>
+              <button onclick="fetchSheetListForReport()" title="Actualizar lista de hojas" class="p-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-slate-700">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs generales -->
+          <div id="reportKpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+          <div class="flex flex-wrap gap-5 items-start">
+            <!-- Reporte Chiclayo -->
+            <div class="rep-card space-y-3">
+              <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
+                <i data-lucide="map-pin" class="w-5 h-5 text-brand-600"></i>
+                <h3 class="font-bold text-sm text-slate-800 uppercase">Técnicos de Chiclayo</h3>
+              </div>
+              <div id="reportChiclayoWrap" class="overflow-x-auto"></div>
+            </div>
+
+            <!-- Reporte Lima -->
+            <div class="rep-card space-y-3">
+              <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
+                <i data-lucide="building-2" class="w-5 h-5 text-[#FF5A0A]"></i>
+                <h3 class="font-bold text-sm text-slate-800 uppercase">Técnicos de Lima</h3>
+              </div>
+              <div id="reportLimaWrap" class="overflow-x-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="emptyState" class="p-12 text-center text-slate-400 hidden">
+          <i data-lucide="inbox" class="w-12 h-12 mx-auto text-slate-300 mb-2"></i>
+          <p class="font-medium text-slate-600 text-sm">No hay registros para mostrar</p>
+          <p class="text-xs text-slate-400 mt-1">Sube tu archivo CSV o sincroniza con Google Sheets.</p>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- MODAL / POPOVER: Compromiso / Prórroga de Técnico -->
+  <div id="modalProrroga" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if(event.target === this) closeProrrogaModal()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="bg-indigo-950 px-5 py-3.5 text-white flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <span class="text-base">⏳</span>
+          <div>
+            <h3 class="font-bold text-xs uppercase tracking-wide">Compromiso / Prórroga de Técnico</h3>
+            <p id="prorrogaSubtitle" class="text-[10px] text-indigo-300 font-mono truncate max-w-[230px]">-</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeProrrogaModal()" class="text-indigo-300 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <input type="hidden" id="prorrogaIDoperacion">
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Tiempo real transcurrido</span>
+            <span id="prorrogaTiempoReal" class="font-mono font-bold text-slate-800 text-sm">-</span>
+          </div>
+          <div id="prorrogaEstadoActualBadge" class="text-right"></div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 uppercase mb-2">Selección rápida (minutos)</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="setProrrogaQuickMin(10)" class="py-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-600 hover:text-white text-indigo-800 font-mono font-bold text-xs transition">+10m</button>
+            <button type="button" onclick="setProrrogaQuickMin(15)" class="py-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-600 hover:text-white text-indigo-800 font-mono font-bold text-xs transition">+15m</button>
+            <button type="button" onclick="setProrrogaQuickMin(20)" class="py-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-600 hover:text-white text-indigo-800 font-mono font-bold text-xs transition">+20m</button>
+            <button type="button" onclick="setProrrogaQuickMin(30)" class="py-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-600 hover:text-white text-indigo-800 font-mono font-bold text-xs transition">+30m</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="prorrogaMinutosInput" class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tiempo comprometido (minutos)</label>
+          <div class="relative">
+            <input type="number" id="prorrogaMinutosInput" min="1" max="480" step="1" placeholder="Ej: 20" class="w-full text-sm font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 pr-14 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">min</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="guardarProrrogaTecnico()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center justify-center space-x-1.5 transition">
+            <i data-lucide="timer" class="w-4 h-4"></i>
+            <span>Iniciar cuenta regresiva</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnQuitarProrroga" onclick="quitarProrrogaTecnico()" class="py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg transition">
+              Quitar prórroga
+            </button>
+            <button type="button" onclick="verDetalleDesdeProrroga()" class="py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+              Ver ficha detalle
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Gestión de Estado y Cuadrilla -->
+  <div id="modalEstado" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="edit-3" class="w-5 h-5 text-brand-400"></i>
+          <h3 class="font-bold text-sm">Gestión & Actualización de Registro</h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="formUpdateEstado" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="modalIDoperacion">
+
+        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+          <div class="flex justify-between items-center text-xs text-slate-500"><span>Cliente:</span><span id="modalClienteNombre" class="font-bold text-slate-800"></span></div>
+          <div class="flex justify-between items-center text-xs text-slate-500"><span>DNI:</span><span id="modalClienteDNI" class="font-bold text-slate-800"></span></div>
+          <div class="flex justify-between items-center text-xs text-slate-500"><span>ID Operación:</span><span id="modalIDopLabel" class="font-mono text-brand-600 font-semibold"></span></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nuevo Estado *</label>
+          <select id="modalEstadoSelect" onchange="toggleReprogramaFields()" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-semibold uppercase">
+            <option value="EN PROCESO">EN PROCESO</option>
+            <option value="REPROGRAMA">REPROGRAMA</option>
+            <option value="PROGRAMADO">PROGRAMADO</option>
+            <option value="EN CAMINO">EN CAMINO</option>
+            <option value="COORDINADO">COORDINADO</option>
+            <option value="FINALIZADO">FINALIZADO</option>
+            <option value="AUSENTE">AUSENTE</option>
+            <option value="CANCELADO">CANCELADO</option>
+            <option value="TRANSFERIR">TRANSFERIR</option>
+            <option value="PLANTA">PLANTA</option>
+            <option value="ZONA PELIGROSA">ZONA PELIGROSA</option>
+            <option value="DUPLICADO">DUPLICADO</option>
+            <option value="REITERATIVO">REITERATIVO</option>
+            <option value="RESCATE">RESCATE</option>
+            <option value="SIN FACILIDADES TÉCNICAS">SIN FACILIDADES TÉCNICAS</option>
+          </select>
+        </div>
+
+        <div id="reprogramaSection" class="space-y-3 bg-amber-50/60 p-3.5 rounded-lg border border-amber-200 hidden">
+          <p class="text-[11px] font-bold text-amber-800 flex items-center space-x-1">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i><span>Detalles de Reprogramación</span>
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-700 mb-1">Fecha Reprogramada</label>
+              <input type="date" id="modalFechaReprograma" onchange="actualizarObsReprograma()" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-700 mb-1">Tramo (Horario / Turno)</label>
+              <select id="modalTramo" onchange="actualizarObsReprograma()" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white font-semibold">
+                <option value="08AM-12PM">08AM-12PM</option>
+                <option value="12PM-16PM">12PM-16PM</option>
+                <option value="16PM-20PM">16PM-20PM</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Técnico / Cuadrilla</label>
+          <input type="text" id="modalTecnico" onchange="actualizarObsReprograma()" list="listaTecnicos" placeholder="Ej: TE007 EFRAÍN TITO HUAMAN" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 uppercase">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones</label>
+          <textarea id="modalObservaciones" rows="2" placeholder="Observaciones o motivo..." class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 uppercase"></textarea>
+        </div>
+
+        <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">Cancelar</button>
+          <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1">
+            <i data-lucide="save" class="w-4 h-4"></i><span>Guardar y Sincronizar</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL POPUP: Detalle de Dilación / Tiempo Transcurrido -->
+  <div id="modalDilacion" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="clock" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="font-bold text-sm">Detalle Operativo & Estado de Tiempo</h3>
+        </div>
+        <button onclick="closeDilacionModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+        <div id="popupDilacionHeader" class="p-4 rounded-xl border flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tiempo Transcurrido / Dilación</p>
+            <p id="popupDilacionTiempo" class="text-2xl font-black mt-0.5">-</p>
+          </div>
+          <div id="popupDilacionEstadoBadge"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">ID Operación</span>
+            <span id="popupDilacionID" class="font-mono font-bold text-slate-800 text-sm">-</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Cod. Pedido</span>
+            <span id="popupDilacionCodPedido" class="font-mono font-bold text-brand-600 text-sm">-</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2 text-xs">
+          <p class="font-bold text-slate-700 text-[11px] uppercase flex items-center gap-1.5 border-b pb-1">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-brand-500"></i> Información del Cliente
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <div><span class="text-slate-400">Cliente:</span> <p id="popupDilacionCliente" class="font-bold text-slate-800"></p></div>
+            <div><span class="text-slate-400">DNI Cliente:</span> <p id="popupDilacionDNI" class="font-mono font-bold text-slate-800"></p></div>
+            <div><span class="text-slate-400">Teléfono:</span> <p id="popupDilacionTel" class="font-bold text-slate-800"></p></div>
+            <div><span class="text-slate-400">Tel. Alternativo:</span> <p id="popupDilacionTelAlt" class="font-bold text-slate-800"></p></div>
+          </div>
+          <div class="pt-1"><span class="text-slate-400">Dirección:</span> <p id="popupDilacionDireccion" class="font-medium text-slate-800"></p></div>
+          <div><span class="text-slate-400">Distrito:</span> <p id="popupDilacionDistrito" class="font-semibold text-slate-800"></p></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Cuadrilla / Técnico</span>
+            <span id="popupDilacionTecnico" class="font-bold text-slate-800 uppercase block mt-0.5">-</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Tramo Atencion</span>
+            <div id="popupDilacionTramo" class="mt-0.5"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2 text-xs">
+          <p class="font-bold text-slate-700 text-[11px] uppercase flex items-center gap-1.5 border-b pb-1">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-brand-500"></i> Marcas de Tiempo
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px]">
+            <div><span class="text-slate-400 text-[10px] block font-sans">H_Inicio:</span> <span id="popupDilacionHInicio" class="font-semibold text-slate-800">-</span></div>
+            <div><span class="text-slate-400 text-[10px] block font-sans">H_Proceso:</span> <span id="popupDilacionHProceso" class="font-semibold text-slate-800">-</span></div>
+            <div><span class="text-slate-400 text-[10px] block font-sans">F_Asignación:</span> <span id="popupDilacionFAsign" class="font-semibold text-slate-800">-</span></div>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/70 p-3 rounded-lg border border-amber-200 text-xs">
+          <span class="text-amber-800 font-bold block text-[10px] uppercase mb-0.5">Observaciones</span>
+          <p id="popupDilacionObs" class="text-slate-700 uppercase font-medium italic">-</p>
+        </div>
+      </div>
+
+      <div class="px-6 py-3 bg-slate-100 border-t border-slate-200 flex justify-end">
+        <button onclick="closeDilacionModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Plantilla General (copiar para Telegram) -->
+  <div id="modalPlantilla" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
+      <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="clipboard-list" class="w-5 h-5 text-sky-400"></i>
+          <h3 class="font-bold text-sm">Plantilla General</h3>
+        </div>
+        <button onclick="closePlantillaModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-[11px] text-slate-500">Puedes ajustar el texto antes de copiar. Luego pégalo en Telegram.</p>
+        <textarea id="plantillaTexto" rows="20" spellcheck="false" class="w-full text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        <div class="flex justify-end space-x-2 pt-1">
+          <button type="button" onclick="closePlantillaModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">Cerrar</button>
+          <button type="button" id="btnCopiarPlantilla" onclick="copiarPlantilla()" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1">
+            <i data-lucide="copy" class="w-4 h-4"></i><span>Copiar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allRecords = [];
+    let reportRecords = [];
+    let duplicateDnis = new Set();
+    let allowDuplicateAlerts = true; 
+    let toastTimeout = null;
+    let activeTramoFilter = 'ALL';
+
+    const ESTADOS_CON_PRORROGA = ['EN CAMINO', 'EN PROCESO', 'INICIADA'];
+
+    const CHICLAYO_TECHS = [
+      "TECSYCOM SGI JORGE JESUS CHAFLOQUE SIESQUEN",
+      "TECSYCOM SGI JONNY RAFAEL VEGA CADILLO",
+      "TECSYCOM SGI LUIS ANGEL CARRION DIAZ"
+    ];
+
+    function esc(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function normKey(k) {
+      return String(k).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+        .toLowerCase().replace(/[^a-z0-9]/g,'');
+    }
+    let allDetectedColumns = [];
+    let activeTab = 'Hoja 1';
+
+    const VISIBLE_COLS = [
+      "valida_cod_pedido", "nom_cliente", "dni_cliente", "direccion_cliente", 
+      "Distrito", "telefono", "telefono_alternativo", "Estado", "Cuadrilla", "Tramo_Atencio", "Tiempo_Transcurrido", "Agencia", "Observaciones"
+    ];
+
+    const HEADER_LABELS = {
+      "valida_cod_pedido": "CODIGO",
+      "dni_cliente": "DNI",
+      "telefono": "TELEF-1",
+      "telefono_alternativo": "TELEF-2",
+      "Tramo_Atencio": "TRAMO",
+      "Tiempo_Transcurrido": "DURACION"
+    };
+
+    const DATE_COLS = [
+      "Datetime", "F_Asignacion", "Fecha_Gestion", "fecha_registro", 
+      "fecha_programacion", "H_Progra", "H_Inicio", "H_Proceso", "H_Cierre", "H_Cancel"
+    ];
+
+    const CANCELADO_STATES = [
+      "CANCELADO", "AUSENTE", "TRANSFERIR", "PLANTA", 
+      "ZONA PELIGROSA", "DUPLICADO", "REITERATIVO", "RESCATE", 
+      "SIN FACILIDADES TÉCNICAS", "SIN FACILIDADES TECNICAS"
+    ];
+
+    const PENDIENTE_STATES = [
+      "EN CAMINO", "EN PROCESO", "PROGRAMADO", "COORDINADO"
+    ];
+
+    /* ===== PERSISTENCIA LOCALSTORAGE (PRÓRROGAS & VIRTUAL DATA) ===== */
+    function getProrrogasStorage() {
+      try {
+        return JSON.parse(localStorage.getItem('win_prorrogas_tecnico') || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveToStorage() {
+      const virtualObs = JSON.parse(localStorage.getItem('win_virtual_obs') || '{}');
+      const prorrogasMap = getProrrogasStorage();
+
+      allRecords.forEach(r => {
+        const idOp = String(r.IDoperacion || r.idoperacion || '').trim();
+        if (!idOp) return;
+
+        if (r.Observaciones !== undefined) {
+          virtualObs[idOp] = r.Observaciones;
+        }
+
+        const hastaTs = Number(r._prorrogaHastaTs) || 0;
+        const mins = Number(r._prorrogaMinutos) || 0;
+        if (hastaTs > 0) {
+          prorrogasMap[idOp] = {
+            _prorrogaHastaTs: hastaTs,
+            _prorrogaMinutos: mins,
+            estadoBase: String(r.Estado || r.estado || '').toUpperCase().trim()
+          };
+        } else {
+          delete prorrogasMap[idOp];
+        }
+      });
+
+      localStorage.setItem('win_virtual_obs', JSON.stringify(virtualObs));
+      localStorage.setItem('win_prorrogas_tecnico', JSON.stringify(prorrogasMap));
+    }
+
+    function hydrateProrrogaFromRecordOrStorage(rec, storageMap) {
+      const idOp = String(rec.IDoperacion || rec.idoperacion || '').trim();
+      const estActual = String(rec.Estado || rec.estado || '').toUpperCase().trim();
+
+      if (!ESTADOS_CON_PRORROGA.includes(estActual)) {
+        rec._prorrogaHastaTs = 0;
+        rec._prorrogaMinutos = 0;
+        return;
+      }
+
+      const sheetHasta = Number(rec._prorrogaHastaTs) || 0;
+      const sheetMin = Number(rec._prorrogaMinutos) || 0;
+      const localEntry = storageMap[idOp];
+
+      if (sheetHasta > 0) {
+        rec._prorrogaHastaTs = sheetHasta;
+        rec._prorrogaMinutos = sheetMin;
+      } else if (localEntry && Number(localEntry._prorrogaHastaTs) > 0) {
+        if (!localEntry.estadoBase || localEntry.estadoBase === estActual) {
+          rec._prorrogaHastaTs = Number(localEntry._prorrogaHastaTs);
+          rec._prorrogaMinutos = Number(localEntry._prorrogaMinutos) || 0;
+        } else {
+          rec._prorrogaHastaTs = 0;
+          rec._prorrogaMinutos = 0;
+        }
+      } else {
+        rec._prorrogaHastaTs = 0;
+        rec._prorrogaMinutos = 0;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      startLiveClock();
+      fetchFromGoogleSheets();
+      fetchSheetListForReport();
+
+      // Actualización ligera cada 1 segundo para cuentas regresivas y transiciones de vencimiento sin parpadeos
+      setInterval(() => {
+        if (allRecords.length === 0) return;
+        tickProrrogasYDuraciones();
+      }, 1000);
+
+      setInterval(() => {
+        if (allRecords.length === 0) return;
+        const ae = document.activeElement;
+        const editando = ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName) && ae.id !== 'searchInput';
+        const modal = document.getElementById('modalEstado');
+        const modalAbierto = modal && !modal.classList.contains('hidden');
+        const modalPror = document.getElementById('modalProrroga');
+        const modalProrAbierto = modalPror && !modalPror.classList.contains('hidden');
+        if (editando || modalAbierto || modalProrAbierto) return;
+        updateBadges();
+        if (activeTab !== 'REPORTE_TECNICOS') filterData();
+      }, 5000);
+    });
+
+    function startLiveClock() {
+      const clock = document.getElementById('liveClock');
+      setInterval(() => {
+        const d = new Date();
+        if (clock) clock.innerText = d.toLocaleTimeString('es-PE', { hour12: false });
+      }, 1000);
+    }
+
+    function formatCountdownMMSS(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}m ${String(secs).padStart(2, '0')}s`;
+    }
+
+    /* Actualización ligera DOM segundo a segundo para las celdas de duración con prórroga */
+    function tickProrrogasYDuraciones() {
+      let necesitaRecalcularBadges = false;
+      const ahoraTs = Date.now();
+
+      allRecords.forEach(rec => {
+        const idOp = String(rec.IDoperacion || rec.idoperacion || '').trim();
+        if (!idOp) return;
+
+        const hastaTs = Number(rec._prorrogaHastaTs) || 0;
+        if (hastaTs <= 0) return;
+
+        const dil = calculateDilacion(rec);
+        const btn = document.querySelector(`[data-duracion-id="${CSS.escape(idOp)}"]`);
+        const tr = document.querySelector(`tr[data-row-id="${CSS.escape(idOp)}"]`);
+
+        if (btn) {
+          btn.innerHTML = dil.html;
+          btn.className = `px-2 py-0.5 rounded text-[10px] border ${dil.badgeCls} inline-flex flex-col items-center justify-center font-mono whitespace-nowrap cursor-pointer hover:scale-105 transition-transform shadow-xs leading-tight`;
+        }
+
+        if (tr) {
+          const prevWasAlert = tr.classList.contains('row-time-alert');
+          const isNowAlert = dil.nivel === 'rojo';
+          if (prevWasAlert !== isNowAlert) {
+            necesitaRecalcularBadges = true;
+            if (isNowAlert) {
+              tr.classList.remove('bg-amber-50/50', 'hover:bg-amber-100/60', 'border-amber-200', 'hover:bg-slate-50', 'border-slate-100');
+              tr.classList.add('row-time-alert', 'bg-rose-50/70', 'hover:bg-rose-100/80', 'border-rose-200');
+            } else {
+              tr.classList.remove('row-time-alert', 'bg-rose-50/70', 'hover:bg-rose-100/80', 'border-rose-200');
+              tr.classList.add('hover:bg-slate-50', 'border-slate-100');
+            }
+          }
+        } else if (ahoraTs >= hastaTs && !rec._prorrogaVencidaNotificada) {
+          necesitaRecalcularBadges = true;
+        }
+
+        if (ahoraTs >= hastaTs && !rec._prorrogaVencidaNotificada) {
+          rec._prorrogaVencidaNotificada = true;
+          necesitaRecalcularBadges = true;
+        }
+      });
+
+      if (necesitaRecalcularBadges) {
+        updateBadges();
+      }
+    }
+
+    /* BOTÓN 1: Guardar Hoja Diaria en Google Sheet */
+    function saveDailySheetInGoogleSheets() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const dateStr = `${dd}_${mm}_${yyyy}`;
+
+      setSyncStatus("loading", "Guardando hoja diaria...");
+      fetch(SCRIPT_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_daily_sheet", dateStr: dateStr, startCol: "AG" })
+      })
+      .then(() => {
+        setSyncStatus("success", "Guardado");
+        showToast("Hoja Guardada en Google Sheets", `Se creó la pestaña DATA_${dateStr} en Hoja 1 (desde columna AG).`);
+        fetchSheetListForReport();
+      })
+      .catch(err => {
+        console.error(err);
+        setSyncStatus("error", "Error al guardar hoja");
+      });
+    }
+
+    /* BOTÓN 2: Crear Nueva Hoja Día en Google Sheet */
+    function createNewDaySheetInGoogleSheets() {
+      if (!confirm("¿Deseas iniciar una nueva jornada en Google Sheets? Se vaciará la Hoja 1 manteniendo los respaldos anteriores.")) return;
+
+      setSyncStatus("loading", "Creando nueva hoja día...");
+      fetch(SCRIPT_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create_new_day", startCol: "AG" })
+      })
+      .then(() => {
+        allRecords = [];
+        localStorage.removeItem('win_prorrogas_tecnico');
+        setSyncStatus("success", "Nueva Hoja Creada");
+        renderAll();
+        showToast("Jornada Reiniciada", "La Hoja 1 está lista para recibir registros a partir de la columna AG.");
+        fetchSheetListForReport();
+      })
+      .catch(err => {
+        console.error(err);
+        setSyncStatus("error", "Error al crear nueva hoja");
+      });
+    }
+
+    /* Consultar las pestañas disponibles en Google Sheets para el selector del reporte */
+    function fetchSheetListForReport() {
+      fetch(`${SCRIPT_WEB_APP_URL}?action=get_sheets_list`, { redirect: "follow" })
+        .then(res => res.json())
+        .then(data => {
+          if (data && Array.isArray(data.sheets)) {
+            const select = document.getElementById('selectSheetReport');
+            if (select) {
+              const currentVal = select.value;
+              select.innerHTML = '';
+              data.sheets.forEach(shName => {
+                const opt = document.createElement('option');
+                opt.value = shName;
+                opt.innerText = shName === "Hoja 1" ? "Hoja 1 (Actual / Principal)" : shName;
+                select.appendChild(opt);
+              });
+              if (data.sheets.includes(currentVal)) {
+                select.value = currentVal;
+              }
+            }
+          }
+        })
+        .catch(err => console.error("Error al obtener la lista de hojas:", err));
+    }
+
+    /* Cargar reporte para una hoja específica elegida por el usuario */
+    function loadReportForSelectedSheet(sheetName) {
+      if (sheetName === "Hoja 1") {
+        reportRecords = [...allRecords];
+        renderReporteTecnicos();
+        return;
+      }
+
+      setSyncStatus("loading", `Cargando ${sheetName}...`);
+      fetch(`${SCRIPT_WEB_APP_URL}?sheet=${encodeURIComponent(sheetName)}&startCol=AG`, { redirect: "follow" })
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) {
+            reportRecords = data.map(item => {
+              if (item.Estado) item.Estado = String(item.Estado).toUpperCase().trim();
+              if (item.estado) item.estado = String(item.estado).toUpperCase().trim();
+              return item;
+            });
+            renderReporteTecnicos();
+            setSyncStatus("success", "Cargado");
+          }
+        })
+        .catch(err => {
+          console.error(err);
+          setSyncStatus("error", "Error al cargar");
+        });
+    }
+
+    function toggleDuplicateAlerts(enabled) {
+      allowDuplicateAlerts = enabled;
+      filterData();
+      showToast(
+        enabled ? "Alertas Activadas" : "Alertas Desactivadas",
+        enabled ? "Se mostrarán bordes parpadeantes para DNIs duplicados." : "Alertas visuales de duplicidad silenciadas.",
+        !enabled
+      );
+    }
+
+    function play5SecDuplicateSound() {
+      if (!allowDuplicateAlerts) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 5);
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 4;
+        lfoGain.gain.value = 0.2;
+
+        lfo.connect(gain.gain);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 5);
+
+        osc.start();
+        lfo.start();
+
+        setTimeout(() => {
+          try {
+            osc.stop();
+            lfo.stop();
+            ctx.close();
+          } catch(e){}
+        }, 5000);
+      } catch (e) {
+        console.warn("Audio no permitido sin interacción previa de usuario.", e);
+      }
+    }
+
+    function detectDuplicateDnis() {
+      const dniCounts = {};
+      const newDuplicates = new Set();
+
+      allRecords.forEach(r => {
+        const dni = String(r.dni_cliente || r.dni || '').trim();
+        if (dni && dni !== '-' && dni !== '0') {
+          dniCounts[dni] = (dniCounts[dni] || 0) + 1;
+        }
+      });
+
+      Object.keys(dniCounts).forEach(dni => {
+        if (dniCounts[dni] > 1) {
+          newDuplicates.add(dni);
+        }
+      });
+
+      const prevCount = duplicateDnis.size;
+      duplicateDnis = newDuplicates;
+
+      if (duplicateDnis.size > 0 && duplicateDnis.size > prevCount) {
+        play5SecDuplicateSound();
+      }
+
+      return duplicateDnis;
+    }
+
+    function showToast(title, message, isAlert = false) {
+      const toast = document.getElementById('toastNotification');
+      if (!toast) return;
+
+      const titleEl = document.getElementById('toastTitle');
+      const msgEl = document.getElementById('toastMessage');
+      const iconEl = document.getElementById('toastIcon');
+      const iconBg = document.getElementById('toastIconContainer');
+
+      if (titleEl) titleEl.innerText = title;
+      if (msgEl) msgEl.innerText = message;
+
+      if (isAlert) {
+        toast.className = "fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 pointer-events-auto transition-all duration-300 ease-in-out bg-rose-600 text-white px-4 py-3 rounded-xl shadow-2xl border border-rose-400 flex items-center space-x-3";
+        if (iconBg) iconBg.className = "p-1 bg-white rounded-full text-rose-600 flex-shrink-0";
+        if (iconEl) iconEl.setAttribute('data-lucide', 'alert-triangle');
+      } else {
+        toast.className = "fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 pointer-events-auto transition-all duration-300 ease-in-out bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center space-x-3";
+        if (iconBg) iconBg.className = "p-1 bg-emerald-500 rounded-full text-white flex-shrink-0";
+        if (iconEl) iconEl.setAttribute('data-lucide', 'check');
+      }
+
+      lucide.createIcons();
+
+      if (toastTimeout) {
+        clearTimeout(toastTimeout);
+      }
+
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+        toast.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+      }, 3500);
+    }
+
+    function parseFechaPeru(str) {
+      if (!str) return null;
+      str = String(str).trim();
+      if (!str) return null;
+      
+      const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (!m) return null;
+      
+      const [, d, mo, y, hh, mm, ss] = m;
+      const dt = new Date(
+        parseInt(y, 10), 
+        parseInt(mo, 10) - 1, 
+        parseInt(d, 10),
+        hh ? parseInt(hh, 10) : 0, 
+        mm ? parseInt(mm, 10) : 0, 
+        ss ? parseInt(ss, 10) : 0
+      );
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function formatoHM(minutos) {
+      minutos = Math.max(0, Math.round(minutos));
+      const h = Math.floor(minutos / 60), m = minutos % 60;
+      return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+    }
+
+    function calculateDilacion(row) {
+      const estado = String(row.Estado || row.estado || '').toUpperCase().trim();
+      
+      if (!ESTADOS_CON_PRORROGA.includes(estado)) {
+        return {
+          texto: '-',
+          html: '-',
+          nivel: 'inactivo',
+          badgeCls: 'bg-slate-50 text-slate-400 border-slate-200',
+          puedeProrroga: false
+        };
+      }
+
+      const hInicio = parseFechaPeru(row.H_Inicio);
+      const hProceso = parseFechaPeru(row.H_Proceso);
+
+      let fechaRef = null;
+      if (estado === 'EN CAMINO') fechaRef = hInicio;
+      else if (estado === 'EN PROCESO' || estado === 'INICIADA') fechaRef = hProceso || hInicio;
+
+      const ahora = new Date();
+      const ahoraTs = ahora.getTime();
+      const deltaMin = fechaRef ? (ahora - fechaRef) / 60000 : null;
+      const transcurridoTexto = deltaMin !== null ? formatoHM(deltaMin) : (estado === 'EN CAMINO' ? 'Sin H_Inicio' : 'Sin H_Proceso');
+
+      // Verificar si hay prórroga configurada
+      const prorrogaHastaTs = Number(row._prorrogaHastaTs) || 0;
+      if (prorrogaHastaTs > 0) {
+        const restanteMs = prorrogaHastaTs - ahoraTs;
+        if (restanteMs > 0) {
+          const countdownStr = formatCountdownMMSS(restanteMs);
+          const totalLabel = deltaMin !== null ? `Total: ${transcurridoTexto}` : transcurridoTexto;
+          return {
+            texto: `⏳ Compromiso: ${countdownStr} (${totalLabel})`,
+            html: `<span>⏳ Compromiso: <strong>${countdownStr}</strong></span><span class="text-[9px] text-indigo-600/80 font-semibold">${esc(totalLabel)}</span>`,
+            nivel: 'prorroga_activa',
+            badgeCls: 'bg-indigo-100 text-indigo-800 border-indigo-400 font-bold',
+            puedeProrroga: true,
+            transcurridoTexto
+          };
+        } else {
+          const totalLabel = deltaMin !== null ? transcurridoTexto : 'Sin hora';
+          return {
+            texto: `🚨 VENCIÓ PRÓRROGA • ${totalLabel}`,
+            html: `<span>🚨 VENCIÓ PRÓRROGA • ${esc(totalLabel)}</span>`,
+            nivel: 'rojo',
+            badgeCls: 'bg-rose-100 text-rose-800 border-rose-500 font-extrabold alert-rojo',
+            puedeProrroga: true,
+            transcurridoTexto
+          };
+        }
+      }
+
+      if (!fechaRef) {
+        const msgFalta = estado === 'EN CAMINO' ? 'Sin H_Inicio' : 'Sin H_Proceso';
+        return {
+          texto: msgFalta,
+          html: esc(msgFalta),
+          nivel: 'normal',
+          badgeCls: 'bg-slate-100 text-slate-400 border-slate-200',
+          puedeProrroga: true,
+          transcurridoTexto: msgFalta
+        };
+      }
+
+      const [umbralAmarillo, umbralRojo] = estado === 'EN CAMINO' ? [50, 60] : [60, 120];
+
+      if (deltaMin >= umbralRojo) {
+        return {
+          texto: `🚨 ${transcurridoTexto}`,
+          html: `🚨 ${esc(transcurridoTexto)}`,
+          nivel: 'rojo',
+          badgeCls: 'bg-rose-100 text-rose-800 border-rose-400 font-extrabold alert-rojo',
+          puedeProrroga: true,
+          transcurridoTexto
+        };
+      } else if (deltaMin >= umbralAmarillo) {
+        return {
+          texto: `⚠️ ${transcurridoTexto}`,
+          html: `⚠️ ${esc(transcurridoTexto)}`,
+          nivel: 'amarillo',
+          badgeCls: 'bg-amber-100 text-amber-800 border-amber-400 font-bold',
+          puedeProrroga: true,
+          transcurridoTexto
+        };
+      } else {
+        return {
+          texto: `⏱️ ${transcurridoTexto}`,
+          html: `⏱️ ${esc(transcurridoTexto)}`,
+          nivel: 'normal',
+          badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-300 font-medium',
+          puedeProrroga: true,
+          transcurridoTexto
+        };
+      }
+    }
+
+    function getAgenciaBadge(row) {
+      const agencia = String(row.Agencia || row.agencia || '').toUpperCase().trim();
+      if (agencia.includes("INVERSIONES TECSYCOM") || agencia.includes("TECSYCOM")) {
+        return `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 inline-flex items-center space-x-1 whitespace-nowrap shadow-xs">
+          <i data-lucide="shopping-cart" class="w-3 h-3 text-indigo-600"></i>
+          <span>VENTA TECSYCOM</span>
+        </span>`;
+      }
+      return `<span class="text-slate-400 text-[11px]">-</span>`;
+    }
+
+    function formatCleanDate(val) {
+      if (!val) return '';
+      let str = String(val).trim();
+      if (!str) return '';
+
+      if (!isNaN(val) && typeof val === 'number') {
+        const utc_days = Math.floor(val - 25569);
+        const utc_value = utc_days * 86400;
+        const date_info = new Date(utc_value * 1000);
+        const fractional_day = val - Math.floor(val) + 0.0000001;
+        let total_seconds = Math.floor(fractional_day * 86400);
+        const hours = Math.floor(total_seconds / 3600);
+        total_seconds %= 3600;
+        const minutes = Math.floor(total_seconds / 60);
+        const seconds = total_seconds % 60;
+
+        date_info.setUTCHours(hours, minutes, seconds);
+        const day = String(date_info.getUTCDate()).padStart(2, '0');
+        const month = String(date_info.getUTCMonth() + 1).padStart(2, '0');
+        const year = date_info.getUTCFullYear();
+        const hh = String(date_info.getUTCHours()).padStart(2, '0');
+        const mm = String(date_info.getUTCMinutes()).padStart(2, '0');
+        const ss = String(date_info.getUTCSeconds()).padStart(2, '0');
+        return `${day}/${month}/${year} ${hh}:${mm}:${ss}`;
+      }
+
+      if (str.includes('T') || str.includes('Z')) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const day = String(d.getDate()).padStart(2, '0');
+          const month = String(d.getMonth() + 1).padStart(2, '0');
+          const year = d.getFullYear();
+          const hours = String(d.getHours()).padStart(2, '0');
+          const mins = String(d.getMinutes()).padStart(2, '0');
+          const secs = String(d.getSeconds()).padStart(2, '0');
+          return `${day}/${month}/${year} ${hours}:${mins}:${secs}`;
+        }
+      }
+
+      const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (m) {
+        let [, d, mo, y, hh, mm, ss] = m;
+        if (y.length === 2) y = '20' + y;
+        const dayFmt = d.padStart(2, '0');
+        const monthFmt = mo.padStart(2, '0');
+        const hourFmt = hh !== undefined ? hh.padStart(2, '0') : '00';
+        const minFmt = mm !== undefined ? mm.padStart(2, '0') : '00';
+        const secFmt = ss !== undefined ? ss.padStart(2, '0') : '00';
+        return `${dayFmt}/${monthFmt}/${y} ${hourFmt}:${minFmt}:${secFmt}`;
+      }
+
+      return str;
+    }
+
+    function formatDateForInput(val) {
+      if (!val) return '';
+      let str = String(val).trim();
+      const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+      }
+      if (str.includes('T')) str = str.split('T')[0];
+      if (str.match(/^\d{4}-\d{2}-\d{2}$/)) return str;
+      return '';
+    }
+
+    function normalizeTramo(val) {
+      if (val === undefined || val === null) return '';
+      
+      let str = String(val).trim();
+      if (!str) return '';
+
+      let numVal = Number(str);
+      if (!isNaN(numVal) && isFinite(numVal)) {
+        let decimalPart = numVal - Math.floor(numVal);
+
+        if (Math.abs(decimalPart - (8 / 24)) < 0.03 || Math.abs(decimalPart - 0.33333333) < 0.03) {
+          return '08AM-12PM';
+        }
+        if (Math.abs(decimalPart - (12 / 24)) < 0.03 || Math.abs(decimalPart - 0.5) < 0.03) {
+          return '12PM-16PM';
+        }
+        if (Math.abs(decimalPart - (16 / 24)) < 0.03 || Math.abs(decimalPart - 0.66666667) < 0.03) {
+          return '16PM-20PM';
+        }
+      }
+
+      if (str.includes(' ')) {
+        const parts = str.split(/\s+/);
+        const horaPart = parts[parts.length - 1].trim();
+        if (horaPart.includes(':')) {
+          str = horaPart;
+        }
+      }
+
+      let cleanStr = str.toUpperCase().replace(/\s+/g, ' ').trim();
+
+      switch (cleanStr) {
+        case "08:00":
+        case "8:00":
+        case "08:00:00":
+        case "8:00 - 12:00":
+        case "TRAMO 1: 8:00 AM - 12:00 PM":
+        case "8:00 AM - 12:00 PM":
+        case "08:00 AM - 12:00 PM":
+        case "8AM - 12PM":
+        case "8 AM - 12 PM":
+        case "8 AM 12 PM":
+        case "08AM-12PM":
+          return "08AM-12PM";
+
+        case "12:00":
+        case "12:00:00":
+        case "12:00 - 16:00":
+        case "TRAMO 2: 12:00 PM - 4:00 PM":
+        case "12:00 PM - 16:00 PM":
+        case "12PM - 4PM":
+        case "12 PM - 4PM":
+        case "12 PM 4 PM":
+        case "12PM-16PM":
+          return "12PM-16PM";
+
+        case "16:00":
+        case "16:00:00":
+        case "16:00 - 20:00":
+        case "TRAMO 3: 4:00 PM - 8:00 PM":
+        case "16:00 PM - 20:00 PM":
+        case "4PM - 8PM":
+        case "16PM-20PM":
+          return "16PM-20PM";
+      }
+
+      if (cleanStr.startsWith("8:") || cleanStr.startsWith("08:") || cleanStr.includes("8:00") || cleanStr.includes("8 AM")) return "08AM-12PM";
+      if (cleanStr.startsWith("12:") || cleanStr.includes("12:00") || cleanStr.includes("12 PM")) return "12PM-16PM";
+      if (cleanStr.startsWith("16:") || cleanStr.includes("16:00") || cleanStr.includes("8PM")) return "16PM-20PM";
+
+      return cleanStr;
+    }
+
+    function extractCampana(idenServi) {
+      if (!idenServi) return '';
+      const str = String(idenServi);
+      const match = str.match(/Paquete\s*:\s*([^\|]+)/i);
+      if (match && match[1]) {
+        return match[1].trim();
+      }
+      return '';
+    }
+
+    function updateVirtualObservation(idOp, value) {
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === String(idOp).trim());
+      if (rec) {
+        rec.Observaciones = String(value).toUpperCase();
+        saveToStorage();
+        pushMasterRecordsToDataSheet();
+      }
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      setSyncStatus("loading", "Procesando archivo...");
+      const reader = new FileReader();
+
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: false, raw: true });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawJson = XLSX.utils.sheet_to_json(worksheet, { defval: "", raw: true });
+
+          if (!rawJson || rawJson.length === 0) {
+            alert("El archivo está vacío.");
+            setSyncStatus("error", "Archivo Vacío");
+            return;
+          }
+
+          if (allDetectedColumns.length === 0) {
+            allDetectedColumns = Object.keys(rawJson[0]);
+            if (!allDetectedColumns.includes("Observaciones")) allDetectedColumns.push("Observaciones");
+          }
+
+          const canon = {};
+          allDetectedColumns.forEach(c => { canon[normKey(c)] = c; });
+          const ignoradas = new Set();
+          const rows = rawJson.map(r => {
+            const o = {};
+            Object.keys(r).forEach(k => {
+              const target = canon[normKey(k)];
+              if (target) {
+                let val = r[k];
+                if (DATE_COLS.includes(target) && val) {
+                  val = formatCleanDate(val);
+                }
+                o[target] = val;
+              } else {
+                ignoradas.add(k);
+              }
+            });
+            return o;
+          });
+
+          const tieneId = rows.some(r => String(r["IDoperacion"] || r["idoperacion"] || "").trim() !== "");
+          if (!tieneId) {
+            alert("No se encontró la columna IDoperacion en el archivo.");
+            setSyncStatus("error", "Sin IDoperacion");
+            return;
+          }
+
+          processIncomingData(rows, [...ignoradas]);
+        } catch (err) {
+          alert("Error procesando archivo: " + err.message);
+          setSyncStatus("error", "Error formato");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+
+    function handleMegalogicFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      setSyncStatus("loading", "Procesando archivo Megalogic...");
+      const reader = new FileReader();
+
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: false, raw: true });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRowsArray = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+
+          if (!rawRowsArray || rawRowsArray.length === 0) {
+            alert("El archivo de Megalogic está vacío.");
+            setSyncStatus("error", "Archivo Vacío");
+            return;
+          }
+
+          let hdrRowIndex = -1;
+          for (let i = 0; i < Math.min(rawRowsArray.length, 200); i++) {
+            for (let j = 0; j < Math.min(rawRowsArray[i].length, 5); j++) {
+              if (normKey(rawRowsArray[i][j]) === "ordenid") {
+                hdrRowIndex = i;
+                break;
+              }
+            }
+            if (hdrRowIndex !== -1) break;
+          }
+
+          if (hdrRowIndex === -1) {
+            alert("No se encontró el encabezado 'OrdenId' en el archivo Megalogic.");
+            setSyncStatus("error", "Encabezado Inválido");
+            return;
+          }
+
+          const rawData = XLSX.utils.sheet_to_json(worksheet, { range: hdrRowIndex, defval: "", raw: true });
+
+          const transformedRows = rawData.map(r => {
+            const getVal = (name) => {
+              const key = Object.keys(r).find(k => normKey(k) === normKey(name));
+              return key !== undefined ? r[key] : "";
+            };
+
+            const ordenId = String(getVal("OrdenId")).trim();
+            if (!ordenId) return null;
+
+            let dni = String(getVal("Número Documento")).trim();
+            if (dni && dni !== "0" && dni !== "-") {
+              dni = dni.padStart(8, '0');
+            }
+
+            const estadoWin = String(getVal("Estado")).toUpperCase().trim();
+            let estadoFinal = estadoWin;
+            if (estadoWin === "INICIADA") estadoFinal = "EN PROCESO";
+            else if (estadoWin === "FINALIZADA") estadoFinal = "FINALIZADO";
+            else if (estadoWin === "REGESTIÓN") estadoFinal = "REGESTION";
+            else if (estadoWin === "CANCELADA") estadoFinal = "CANCELADO";
+            else if (estadoWin === "AGENDADA") estadoFinal = "PROGRAMADO";
+
+            let fVisitaRaw = getVal("F.Soli");
+            let fVisita = formatCleanDate(fVisitaRaw);
+            let fSoli = formatCleanDate(getVal("F.Soli"));
+            let fUltEst = formatCleanDate(getVal("FechaUltiEsta"));
+
+            let hProceso = "", hProgra = "", hInicio = "";
+            if (estadoFinal === "EN CAMINO") hInicio = fUltEst;
+            else if (estadoFinal === "EN PROCESO") hProceso = fUltEst;
+            else if (estadoWin === "AGENDADA") hProgra = fUltEst;
+
+            let fijo = String(getVal("TeleFijoNume")).trim();
+            if (fijo === "0") fijo = "";
+
+            let email = String(getVal("Email")).trim();
+            if (!email.includes("@")) email = "";
+
+            let geo = String(getVal("Georeferencia")).trim();
+            let lat = "", lon = "";
+            if (geo.includes(",")) {
+              const parts = geo.split(",");
+              lat = parts[0].trim();
+              lon = parts[1].trim();
+            }
+
+            let tramoCalculado = normalizeTramo(fVisitaRaw);
+
+            let idenServi = getVal("IdenServi");
+            let campañaVal = extractCampana(idenServi);
+
+            return {
+              "IDoperacion": ordenId,
+              "id_contrato": ordenId,
+              "valida_cod_pedido": String(getVal("CodiSeguiClien")).trim(),
+              "cod_pedido": String(getVal("CodiSeguiClien")).trim(),
+              "dni_cliente": dni,
+              "nom_cliente": String(getVal("Cliente")).trim(),
+              "telefono": String(getVal("TeleMovilNume")).trim(),
+              "telefono_alternativo": fijo,
+              "correo_electronico": email,
+              "tipo_vivienda": String(getVal("Tipo")).toUpperCase().trim(),
+              "Estado": estadoFinal,
+              "estado": estadoFinal,
+              "Departamento": String(getVal("Provincia")).trim(),
+              "Provincia": String(getVal("Localidad")).trim(),
+              "Distrito": String(getVal("Zona")).trim(),
+              "direccion_cliente": String(getVal("Direccion")).trim(),
+              "cod_postal": String(getVal("Código Postal")).trim(),
+              "Partner": String(getVal("Proveedeor")).trim(),
+              "Cuadrilla": String(getVal("Cuadrilla")).trim(),
+              "cuadrilla": String(getVal("Cuadrilla")).trim(),
+              "Motivo": String(getVal("Motivo")).trim(),
+              "fecha_programacion": fVisita,
+              "Fecha_Gestion": fVisita,
+              "F_Asignacion": fSoli,
+              "H_Proceso": hProceso,
+              "H_Progra": hProgra,
+              "H_Inicio": hInicio,
+              "Tramo_Atencio": tramoCalculado,
+              "horario": tramoCalculado,
+              "Campaña": campañaVal,
+              "Paquete": campañaVal,
+              "coordenadas_direccion": geo,
+              "latitud": lat,
+              "longitud": lon,
+              "Observaciones": ""
+            };
+          }).filter(r => r !== null);
+
+          if (transformedRows.length === 0) {
+            alert("No se pudieron procesar registros válidos.");
+            setSyncStatus("error", "Sin Registros");
+            return;
+          }
+
+          processIncomingData(transformedRows);
+          showToast("Formato Megalogic Adaptado", `Se convirtieron ${transformedRows.length} órdenes correctamente.`);
+
+        } catch (err) {
+          alert("Error procesando Megalogic: " + err.message);
+          setSyncStatus("error", "Error formato");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+
+    function isCuadrillaEmpty(val) {
+      if (val === undefined || val === null) return true;
+      const s = String(val).trim().toUpperCase();
+      return !s || s === 'VACIO' || s === 'VACÍO' || s === 'SIN CUADRILLA' || s === 'S/D' || s === 'ND' || s === '-';
+    }
+
+    /* FUNCIÓN PROCESAR DATOS */
+    function processIncomingData(rows, ignoradas = []) {
+      const virtualObs = JSON.parse(localStorage.getItem('win_virtual_obs') || '{}');
+      const prorrogasMap = getProrrogasStorage();
+      
+      const existingIds = new Set(allRecords.map(r => String(r.IDoperacion || r.idoperacion).trim()));
+      const incomingIds = new Set();
+
+      rows.forEach(row => {
+        const idOp = String(row["IDoperacion"] || row["idoperacion"] || "").trim();
+        if (idOp) incomingIds.add(idOp);
+      });
+
+      let nuevosAgregados = 0;
+      const cmp = { nuevos: [], cambios: [], sinCambio: 0 };
+      const getEstVal = (r) => String((r && (r.Estado || r.estado)) || '').toUpperCase().trim();
+      const getCuadVal = (r) => String((r && (r.Cuadrilla || r.cuadrilla)) || '').trim();
+      const nomCli = (r) => (r && (r.nom_cliente || r.Cliente)) || '';
+
+      rows.forEach(row => {
+        const idOp = String(row["IDoperacion"] || row["idoperacion"] || "").trim();
+        if (!idOp) return;
+
+        if (virtualObs[idOp] !== undefined && virtualObs[idOp] !== "") {
+          row["Observaciones"] = virtualObs[idOp];
+        } else if (row["Observaciones"] === undefined) {
+          row["Observaciones"] = "";
+        }
+
+        DATE_COLS.forEach(c => {
+          if (row[c]) row[c] = formatCleanDate(row[c]);
+        });
+
+        if (row["Tramo_Atencio"]) row["Tramo_Atencio"] = normalizeTramo(row["Tramo_Atencio"]);
+        else if (row["F_Asignacion"]) row["Tramo_Atencio"] = normalizeTramo(row["F_Asignacion"]);
+        else if (row["horario"]) row["Tramo_Atencio"] = normalizeTramo(row["horario"]);
+
+        if (row["IdenServi"] && !row["Campaña"]) row["Campaña"] = extractCampana(row["IdenServi"]);
+
+        let incEst = getEstVal(row);
+        row["Estado"] = incEst;
+        row["estado"] = incEst;
+
+        if (row["Observaciones"]) row["Observaciones"] = String(row["Observaciones"]).toUpperCase();
+
+        const existingIndex = allRecords.findIndex(r => String(r.IDoperacion || r.idoperacion).trim() === idOp);
+
+        const incomingCuadrilla = getCuadVal(row);
+        if (existingIndex !== -1) {
+          const oldCuadrilla = getCuadVal(allRecords[existingIndex]);
+          if (isCuadrillaEmpty(incomingCuadrilla) && !isCuadrillaEmpty(oldCuadrilla)) {
+            row["Cuadrilla"] = oldCuadrilla;
+            if (row["cuadrilla"] !== undefined) row["cuadrilla"] = oldCuadrilla;
+          } else if (!isCuadrillaEmpty(incomingCuadrilla)) {
+            row["Cuadrilla"] = incomingCuadrilla;
+            if (row["cuadrilla"] !== undefined || allRecords[existingIndex].cuadrilla !== undefined) row["cuadrilla"] = incomingCuadrilla;
+          }
+        }
+
+        if (existingIndex !== -1) {
+          const oldEst = getEstVal(allRecords[existingIndex]);
+          if (oldEst === 'COORDINADO' && incEst === 'PROGRAMADO') {
+            incEst = 'COORDINADO';
+            row["Estado"] = 'COORDINADO';
+            row["estado"] = 'COORDINADO';
+          }
+        }
+
+        if (existingIndex !== -1) {
+          const oldEst = getEstVal(allRecords[existingIndex]);
+          if (incEst && incEst !== oldEst) {
+            // Si la orden cambia de estado, limpiar automáticamente _prorrogaHastaTs y _prorrogaMinutos
+            row._prorrogaHastaTs = 0;
+            row._prorrogaMinutos = 0;
+            row._prorrogaVencidaNotificada = false;
+
+            cmp.cambios.push({ 
+              key: idOp, 
+              cliente: nomCli(row) || nomCli(allRecords[existingIndex]),
+              cuadrilla: getCuadVal(row) || getCuadVal(allRecords[existingIndex]), 
+              oldEst: oldEst || 'SIN ESTADO', 
+              newEst: incEst 
+            });
+          } else {
+            // Mismo estado: preservar prórroga vigente si existía
+            const prevHasta = Number(allRecords[existingIndex]._prorrogaHastaTs) || 0;
+            const prevMin = Number(allRecords[existingIndex]._prorrogaMinutos) || 0;
+            if (ESTADOS_CON_PRORROGA.includes(incEst) && prevHasta > 0) {
+              row._prorrogaHastaTs = prevHasta;
+              row._prorrogaMinutos = prevMin;
+              row._prorrogaVencidaNotificada = allRecords[existingIndex]._prorrogaVencidaNotificada || false;
+            } else {
+              row._prorrogaHastaTs = 0;
+              row._prorrogaMinutos = 0;
+            }
+            cmp.sinCambio++;
+          }
+        } else {
+          hydrateProrrogaFromRecordOrStorage(row, prorrogasMap);
+          cmp.nuevos.push({ 
+            key: idOp, 
+            cliente: nomCli(row), 
+            cuadrilla: getCuadVal(row), 
+            oldEst: 'NO REGISTRADO', 
+            newEst: incEst || 'PENDIENTE' 
+          });
+        }
+
+        if (existingIndex !== -1) {
+          const currentObs = allRecords[existingIndex].Observaciones;
+          allRecords[existingIndex] = { ...allRecords[existingIndex], ...row };
+          if (currentObs && (!row["Observaciones"] || row["Observaciones"] === "")) {
+            allRecords[existingIndex].Observaciones = currentObs;
+          }
+        } else {
+          allRecords.push(row);
+          nuevosAgregados++;
+        }
+      });
+
+      let retiradosQuantum = [];
+      if (existingIds.size > 0) {
+        existingIds.forEach(oldId => {
+          if (!incomingIds.has(oldId)) {
+            retiradosQuantum.push(oldId);
+          }
+        });
+      }
+
+      const sinCuadrilla = rows.filter(r => {
+        const idv = String(r["IDoperacion"] || r["idoperacion"] || "").trim();
+        if (!idv) return false;
+        return isCuadrillaEmpty(getCuadVal(r));
+      });
+
+      saveToStorage();
+      detectDuplicateDnis();
+      renderAll();
+      renderComparacion(cmp, sinCuadrilla);
+
+      pushMasterRecordsToDataSheet();
+
+      if (retiradosQuantum.length > 0) {
+        showToast("⚠️ ALERTA QUANTUM", `${retiradosQuantum.length} orden(es) ya no figuran en el archivo: [${retiradosQuantum.join(', ')}]`, true);
+      } else {
+        const extra = ignoradas.length ? ` (${ignoradas.length} columna(s) ignorada(s))` : '';
+        showToast("Sincronización Exitosa", `Datos actualizados. Nuevos: ${nuevosAgregados}, Cambios de estado: ${cmp.cambios.length}.${extra}`);
+      }
+    }
+
+    const MAX_FILAS_PANEL = 500;
+
+    function renderComparacion(cmp, sinCuadrilla) {
+      const panel = document.getElementById('panelComparacion');
+      if (panel) {
+        document.getElementById('cmpNuevos').innerText = cmp.nuevos.length;
+        document.getElementById('cmpCambios').innerText = cmp.cambios.length;
+        document.getElementById('cmpSinCambio').innerText = cmp.sinCambio;
+        document.getElementById('cmpHora').innerText = 'Última carga: ' + new Date().toLocaleTimeString('es-PE', { hour12: false });
+
+        const lista = [
+          ...cmp.cambios.map(c => ({ ...c, tipo: 'CAMBIO' })),
+          ...cmp.nuevos.map(c => ({ ...c, tipo: 'NUEVO' }))
+        ];
+        const body = document.getElementById('cmpBody');
+        if (lista.length === 0) {
+          body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-500 font-medium italic">No se detectaron diferencias: todos los estados coinciden con el sistema.</td></tr>';
+        } else {
+          body.innerHTML = lista.slice(0, MAX_FILAS_PANEL).map(it => {
+            const badge = it.tipo === 'NUEVO'
+              ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold text-[10px]">NUEVO</span>'
+              : '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold text-[10px]">CAMBIO ESTADO</span>';
+            return `<tr class="whitespace-nowrap">
+              <td class="p-2">${badge}</td>
+              <td class="p-2 font-mono font-medium text-slate-700">${esc(it.key)}</td>
+              <td class="p-2 truncate max-w-[220px]">${esc(it.cliente) || '-'}</td>
+              <td class="p-2">${esc(it.cuadrilla) || '-'}</td>
+              <td class="p-2">${it.tipo === 'NUEVO' ? '<span class="text-slate-400">' + esc(it.oldEst) + '</span>' : getEstadoBadge(it.oldEst)}</td>
+              <td class="p-2">${getEstadoBadge(it.newEst)}</td>
+              <td class="p-2 text-slate-500 text-[11px]">${it.tipo === 'NUEVO' ? 'Registro nuevo' : 'Cambio de estado'}</td>
+            </tr>`;
+          }).join('') + (lista.length > MAX_FILAS_PANEL
+            ? `<tr><td colspan="7" class="p-2 text-center text-[11px] text-slate-400">Mostrando ${MAX_FILAS_PANEL} de ${lista.length} registros</td></tr>` : '');
+        }
+        panel.classList.remove('hidden');
+      }
+
+      const pSin = document.getElementById('panelSinCuadrilla');
+      if (pSin) {
+        if (sinCuadrilla.length > 0) {
+          document.getElementById('badgeSinCuadrilla').innerText = `${sinCuadrilla.length} Órdenes`;
+          document.getElementById('tblSinCuadrilla').innerHTML = sinCuadrilla.slice(0, MAX_FILAS_PANEL).map(r => `
+            <tr class="hover:bg-amber-50/50 whitespace-nowrap">
+              <td class="p-2 font-mono text-slate-700">${esc(r.IDoperacion || r.idoperacion)}</td>
+              <td class="p-2">${getEstadoBadge(r.Estado || r.estado)}</td>
+              <td class="p-2 font-mono">${esc(r.dni_cliente || r.dni) || '-'}</td>
+              <td class="p-2 font-medium text-slate-800 truncate max-w-[200px]">${esc(r.nom_cliente || r.Cliente) || '-'}</td>
+              <td class="p-2 truncate max-w-[240px]" title="${esc(r.direccion_cliente)}">${esc(r.direccion_cliente) || '-'}</td>
+              <td class="p-2">${esc(r.Distrito || r.distrito) || '-'}</td>
+              <td class="p-2">${esc(r.telefono) || '-'}</td>
+              <td class="p-2"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-red-100 text-red-700">SIN CUADRILLA</span></td>
+            </tr>`).join('') + (sinCuadrilla.length > MAX_FILAS_PANEL
+              ? `<tr><td colspan="8" class="p-2 text-center text-[11px] text-slate-400">Mostrando ${MAX_FILAS_PANEL} de ${sinCuadrilla.length} órdenes Interior</td></tr>` : '');
+          pSin.classList.remove('hidden');
+        } else {
+          pSin.classList.add('hidden');
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function exportToExcel() {
+      if (allRecords.length === 0) {
+        alert("No hay registros para exportar.");
+        return;
+      }
+      const cleanRecords = allRecords.map(r => {
+        const copy = { ...r };
+        delete copy._prorrogaHastaTs;
+        delete copy._prorrogaMinutos;
+        delete copy._prorrogaVencidaNotificada;
+        return copy;
+      });
+      const cols = allDetectedColumns.filter(c => !c.startsWith('_prorroga'));
+      const ws = XLSX.utils.json_to_sheet(cleanRecords, cols.length ? { header: cols } : undefined);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Hoja 1");
+      XLSX.writeFile(wb, `Hoja 1_Completo_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    /* Sincronización de lectura desde Google Sheets preservando _virtualObservaciones, _savedEstadoToday y _prorrogaHastaTs / _prorrogaMinutos */
+    function syncBitacoraFromGoogleSheet(silent) {
+      if (silent === true) {
+        const ae = document.activeElement;
+        const editando = ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName);
+        const modal = document.getElementById('modalEstado');
+        const modalAbierto = modal && !modal.classList.contains('hidden');
+        const modalPror = document.getElementById('modalProrroga');
+        const modalProrAbierto = modalPror && !modalPror.classList.contains('hidden');
+        if (document.hidden || editando || modalAbierto || modalProrAbierto || allRecords.length === 0) return;
+        if (Date.now() - lastSyncTs < 20000) return;
+      } else {
+        setSyncStatus("loading", "Sincronizando con Sheet...");
+      }
+      fetch(`${SCRIPT_WEB_APP_URL}?sheet=Hoja%201&startCol=AG${silent === true ? '&_=' + Date.now() : ''}`, { redirect: "follow" })
+        .then(res => {
+          if (!res.ok) throw new Error("Error HTTP: " + res.status);
+          return res.json();
+        })
+        .then(data => {
+          const sig = JSON.stringify(data);
+          if (silent === true) {
+            if (!Array.isArray(data) || data.length === 0 || sig === lastFetchSig) return;
+          }
+          lastFetchSig = sig;
+          const virtualObs = JSON.parse(localStorage.getItem('win_virtual_obs') || '{}');
+          const prorrogasMap = getProrrogasStorage();
+          const prevStateById = {};
+          allRecords.forEach(r => {
+            const k = String(r.IDoperacion || r.idoperacion || '').trim();
+            if (k) {
+              prevStateById[k] = {
+                estado: String(r.Estado || r.estado || '').toUpperCase().trim(),
+                _prorrogaHastaTs: Number(r._prorrogaHastaTs) || 0,
+                _prorrogaMinutos: Number(r._prorrogaMinutos) || 0,
+                _savedEstadoToday: r._savedEstadoToday || ''
+              };
+            }
+          });
+
+          if (Array.isArray(data) && data.length > 0) {
+            allRecords = data.map(item => {
+              const idOp = String(item.IDoperacion || item.idoperacion || "").trim();
+              if (virtualObs[idOp] !== undefined && virtualObs[idOp] !== "") {
+                item.Observaciones = virtualObs[idOp];
+              }
+              if (item.Estado) item.Estado = String(item.Estado).toUpperCase().trim();
+              if (item.estado) item.estado = String(item.estado).toUpperCase().trim();
+              if (item.Observaciones) item.Observaciones = String(item.Observaciones).toUpperCase();
+              if (item.Tramo_Atencio) item.Tramo_Atencio = normalizeTramo(item.Tramo_Atencio);
+              if (item.IdenServi && !item.Campaña) item.Campaña = extractCampana(item.IdenServi);
+              DATE_COLS.forEach(c => { if (item[c]) item[c] = formatCleanDate(item[c]); });
+
+              const estActual = String(item.Estado || item.estado || '').toUpperCase().trim();
+              const prevInfo = prevStateById[idOp];
+
+              if (prevInfo && prevInfo._savedEstadoToday) {
+                item._savedEstadoToday = prevInfo._savedEstadoToday;
+              }
+
+              // Si en memoria había un estado previo distinto al nuevo que vino del Sheet, limpiar prórroga
+              if (prevInfo && prevInfo.estado && prevInfo.estado !== estActual) {
+                item._prorrogaHastaTs = 0;
+                item._prorrogaMinutos = 0;
+              } else {
+                hydrateProrrogaFromRecordOrStorage(item, prorrogasMap);
+              }
+              return item;
+            });
+            allDetectedColumns = Object.keys(data[0]).filter(c => !c.startsWith('_prorroga'));
+            if (!allDetectedColumns.includes("Observaciones")) allDetectedColumns.push("Observaciones");
+            saveToStorage();
+            setSyncStatus("success", "Sincronizado");
+          } else {
+            setSyncStatus("success", "Sheet Vacío");
+            allRecords = [];
+          }
+          reportRecords = [...allRecords];
+          detectDuplicateDnis();
+          renderAll();
+        })
+        .catch(err => {
+          console.error("Error sincronizando:", err);
+          if (silent === true) return;
+          setSyncStatus("error", "Error de conexión");
+          renderAll();
+        });
+    }
+
+    function fetchFromGoogleSheets(silent) {
+      return syncBitacoraFromGoogleSheet(silent);
+    }
+
+    /* Envío maestro a hoja DATA / Hoja 1 preservando _virtualObservaciones, _savedEstadoToday y _prorrogaHastaTs / _prorrogaMinutos */
+    function pushMasterRecordsToDataSheet(recordsOverride) {
+      const targetRecords = Array.isArray(recordsOverride) ? recordsOverride : allRecords;
+      lastSyncTs = Date.now();
+      setSyncStatus("loading", "Guardando Cloud...");
+
+      const payloadRecords = targetRecords.map(r => ({
+        ...r,
+        _virtualObservaciones: r.Observaciones || '',
+        _savedEstadoToday: r._savedEstadoToday || r.Estado || '',
+        _prorrogaHastaTs: Number(r._prorrogaHastaTs) || 0,
+        _prorrogaMinutos: Number(r._prorrogaMinutos) || 0
+      }));
+
+      fetch(SCRIPT_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sheet: "Hoja 1", startCol: "AG", records: payloadRecords })
+      })
+      .then(() => setSyncStatus("success", "Guardado"))
+      .catch(err => {
+        console.error(err);
+        setSyncStatus("error", "Error guardando");
+      });
+    }
+
+    function syncToGoogleSheets(records) {
+      return pushMasterRecordsToDataSheet(records);
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('tab-active'));
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      if (activeBtn) activeBtn.classList.add('tab-active');
+
+      const tramoBar = document.getElementById('tramosFilterBar');
+      const tableView = document.getElementById('tableViewContainer');
+      const reportView = document.getElementById('reportViewContainer');
+
+      if (tabName === 'REPORTE_TECNICOS') {
+        if (tramoBar) tramoBar.classList.add('hidden');
+        if (tableView) tableView.classList.add('hidden');
+        if (reportView) reportView.classList.remove('hidden');
+        
+        reportRecords = [...allRecords];
+        renderReporteTecnicos();
+      } else {
+        if (tramoBar) tramoBar.classList.remove('hidden');
+        if (tableView) tableView.classList.remove('hidden');
+        if (reportView) reportView.classList.add('hidden');
+        filterData();
+      }
+    }
+
+    function setTramoFilter(tramo) {
+      activeTramoFilter = tramo;
+      ['ALL', '08AM-12PM', '12PM-16PM', '16PM-20PM'].forEach(t => {
+        const pill = document.getElementById(`pill-tramo-${t}`);
+        if (pill) {
+          if (t === tramo) {
+            pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-brand-600 text-white border border-brand-600 shadow-xs transition";
+          } else {
+            pill.className = "px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition";
+          }
+        }
+      });
+      filterData();
+    }
+
+    function renderAll() {
+      updateBadges();
+      if (activeTab === 'REPORTE_TECNICOS') {
+        renderReporteTecnicos();
+      } else {
+        filterData();
+      }
+    }
+
+    /* Renderizado del Reporte por Técnico (matriz numérica) — Chiclayo vs Lima */
+    const REP_TRAMOS = [
+      { key: '08AM-12PM', label: 'T1 · 08AM-12PM', cls: 'rep-t' },
+      { key: '12PM-16PM', label: 'T2 · 12PM-16PM', cls: 'rep-t' },
+      { key: '16PM-20PM', label: 'T3 · 16PM-20PM', cls: 'rep-t' }
+    ];
+    const REP_PEND = ['PROGRAMADO', 'COORDINADO'];
+    const EFECTIVIDAD_META = 55;
+    const efectividadPct = (est, total) =>
+      total > 0 ? Math.round((((est['FINALIZADO'] || 0) + (est['EN PROCESO'] || 0)) / total) * 100) : 0;
+    const efeCells = (p) => p >= EFECTIVIDAD_META
+      ? `<td><span class="efe-pct efe-ok">${p}%</span></td><td><span class="efe-tag efe-ok">✔ OK</span></td>`
+      : `<td><span class="efe-pct efe-bad">${p}%</span></td><td><span class="efe-tag efe-bad">BAJA</span></td>`;
+
+    function renderReporteTecnicos() {
+      const chiclayoMap = {};
+      const limaMap = {};
+
+      const dataToReport = (reportRecords && reportRecords.length > 0) ? reportRecords : allRecords;
+
+      const estadosSet = new Set();
+      dataToReport.forEach(r => {
+        const est = String(r.Estado || r.estado || 'PENDIENTE').toUpperCase().trim();
+        if (est) estadosSet.add(est);
+      });
+      const REP_ESTADOS = Array.from(estadosSet).sort();
+
+      const newRow = () => {
+        const o = { total: 0, est: {}, tr: {} };
+        REP_ESTADOS.forEach(e => o.est[e] = 0);
+        REP_TRAMOS.forEach(t => o.tr[t.key] = 0);
+        return o;
+      };
+
+      dataToReport.forEach(r => {
+        const cuad = String(r.Cuadrilla || r.cuadrilla || 'SIN ASIGNAR').toUpperCase().trim();
+        const est = String(r.Estado || r.estado || 'PENDIENTE').toUpperCase().trim();
+        const isChiclayo = CHICLAYO_TECHS.some(ct => cuad.includes(ct.toUpperCase()) || ct.toUpperCase().includes(cuad));
+
+        const targetMap = isChiclayo ? chiclayoMap : limaMap;
+        if (!targetMap[cuad]) targetMap[cuad] = newRow();
+        const row = targetMap[cuad];
+
+        row.total++;
+        if (row.est[est] !== undefined) row.est[est]++;
+
+        if (REP_PEND.includes(est)) {
+          const tr = normalizeTramo(r.Tramo_Atencio || r.horario || '');
+          if (row.tr[tr] !== undefined) row.tr[tr]++;
+        }
+      });
+
+      const shortName = (n) => n.replace(/^TECSYCOM\s+SGI\s+/, '');
+      const cell = (v, cls) => `<td>${v > 0 ? `<span class="rep-chip ${cls}">${v}</span>` : '·'}</td>`;
+
+      const buildTable = (mapData) => {
+        const keys = Object.keys(mapData).sort();
+        if (keys.length === 0) {
+          return `<p class="p-4 text-center text-slate-400 italic text-xs">No hay registros para mostrar</p>`;
+        }
+        const tot = newRow();
+        let head = `<tr><th class="rep-name">Cuadrilla</th>`;
+        REP_ESTADOS.forEach(e => head += `<th><div class="rep-vt">${e}</div></th>`);
+        REP_TRAMOS.forEach(t => head += `<th class="rep-t"><div class="rep-vt">${t.label}</div></th>`);
+        head += `<th class="rep-tot"><div class="rep-vt">TOTAL</div></th>`;
+        head += `<th class="rep-tot"><div class="rep-vt">EFECTIVIDAD</div></th><th class="rep-tot"><div class="rep-vt">ESTADO</div></th></tr>`;
+
+        let body = '';
+        keys.forEach(cuad => {
+          const it = mapData[cuad];
+          tot.total += it.total;
+          REP_ESTADOS.forEach(e => tot.est[e] += it.est[e]);
+          REP_TRAMOS.forEach(t => tot.tr[t.key] += it.tr[t.key]);
+
+          body += `<tr class="hover:bg-slate-50"><td class="rep-n" title="${esc(cuad)}">${esc(shortName(cuad))}</td>`;
+          REP_ESTADOS.forEach(e => body += cell(it.est[e], 'rep-c-' + e.toLowerCase().replace(/\s+/g, '-')));
+          REP_TRAMOS.forEach(t => body += cell(it.tr[t.key], 'rep-c-t'));
+          body += `<td class="rep-total">${it.total}</td>${efeCells(efectividadPct(it.est, it.total))}</tr>`;
+        });
+
+        let foot = `<tr><td class="rep-n">TOTAL</td>`;
+        REP_ESTADOS.forEach(e => foot += `<td>${tot.est[e]}</td>`);
+        REP_TRAMOS.forEach(t => foot += `<td>${tot.tr[t.key]}</td>`);
+        foot += `<td>${tot.total}</td>${efeCells(efectividadPct(tot.est, tot.total))}</tr>`;
+
+        mapData.__tot = tot;
+        const nCols = REP_ESTADOS.length + REP_TRAMOS.length + 1;
+        const colgroup = `<colgroup><col class="rep-col-n">${'<col class="rep-col-d">'.repeat(nCols)}<col class="rep-col-e"><col class="rep-col-e"></colgroup>`;
+        return `<table class="rep-table" style="width:${150 + nCols * 46 + 116}px">${colgroup}<thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+      };
+
+      const htmlChi = buildTable(chiclayoMap);
+      const htmlLima = buildTable(limaMap);
+      document.getElementById('reportChiclayoWrap').innerHTML = htmlChi;
+      document.getElementById('reportLimaWrap').innerHTML = htmlLima;
+
+      const tc = chiclayoMap.__tot || newRow();
+      const tl = limaMap.__tot || newRow();
+      delete chiclayoMap.__tot; delete limaMap.__tot;
+      const kpi = (label, val, color) => `
+        <div class="rep-kpi">
+          <div class="text-[10px] font-bold uppercase text-slate-500">${label}</div>
+          <div class="text-2xl font-black" style="color:${color}">${val}</div>
+        </div>`;
+      const kpiBox = document.getElementById('reportKpis');
+      if (kpiBox) {
+        kpiBox.innerHTML =
+          kpi('Total asignado', tc.total + tl.total, '#0f172a') +
+          kpi('Pendiente (Prog. + Coord.)', (tc.est['PROGRAMADO']||0) + (tc.est['COORDINADO']||0) + (tl.est['PROGRAMADO']||0) + (tl.est['COORDINADO']||0), '#FF5A0A') +
+          kpi('Finalizado', (tc.est['FINALIZADO']||0) + (tl.est['FINALIZADO']||0), '#1d4ed8') +
+          kpi('Reprograma', (tc.est['REPROGRAMA']||0) + (tl.est['REPROGRAMA']||0), '#be185d');
+      }
+      lucide.createIcons();
+    }
+
+    function updateBadges() {
+      const badgeGen = document.getElementById('badge-Hoja 1');
+      if (badgeGen) badgeGen.innerText = allRecords.length;
+
+      const getEst = (r) => String(r.Estado || r.estado || '').toUpperCase().trim();
+      const pendientes = allRecords.filter(r => PENDIENTE_STATES.includes(getEst(r)));
+      const reprogramas = allRecords.filter(r => getEst(r) === 'REPROGRAMA');
+      const cancelados = allRecords.filter(r => CANCELADO_STATES.includes(getEst(r)));
+
+      const badgePen = document.getElementById('badge-PENDIENTE');
+      if (badgePen) badgePen.innerText = pendientes.length;
+
+      const badgeRep = document.getElementById('badge-REPROGRAMA');
+      if (badgeRep) badgeRep.innerText = reprogramas.length;
+
+      const badgeCan = document.getElementById('badge-CANCELADO');
+      if (badgeCan) badgeCan.innerText = cancelados.length;
+
+      let baseListForTramo = [];
+      if (activeTab === 'Hoja 1') baseListForTramo = [...allRecords];
+      else if (activeTab === 'PENDIENTE') baseListForTramo = allRecords.filter(r => PENDIENTE_STATES.includes(getEst(r)));
+      else if (activeTab === 'REPROGRAMA') baseListForTramo = allRecords.filter(r => getEst(r) === 'REPROGRAMA');
+      else if (activeTab === 'CANCELADO') baseListForTramo = allRecords.filter(r => CANCELADO_STATES.includes(getEst(r)));
+
+      document.getElementById('count-tramo-ALL').innerText = baseListForTramo.length;
+      document.getElementById('count-tramo-08AM-12PM').innerText = baseListForTramo.filter(r => String(r.Tramo_Atencio || '').toUpperCase().trim() === '08AM-12PM').length;
+      document.getElementById('count-tramo-12PM-16PM').innerText = baseListForTramo.filter(r => String(r.Tramo_Atencio || '').toUpperCase().trim() === '12PM-16PM').length;
+      document.getElementById('count-tramo-16PM-20PM').innerText = baseListForTramo.filter(r => String(r.Tramo_Atencio || '').toUpperCase().trim() === '16PM-20PM').length;
+
+      const cntProc = document.getElementById('cntProceso');
+      if (cntProc) cntProc.innerText = allRecords.filter(r => getEst(r) === 'EN PROCESO').length;
+
+      const cntCam = document.getElementById('cntCamino');
+      if (cntCam) cntCam.innerText = allRecords.filter(r => getEst(r) === 'EN CAMINO').length;
+
+      const cntFin = document.getElementById('cntFinalizado');
+      if (cntFin) cntFin.innerText = allRecords.filter(r => getEst(r) === 'FINALIZADO').length;
+
+      const cntDup = document.getElementById('cntDuplicados');
+      if (cntDup) cntDup.innerText = duplicateDnis.size;
+
+      // Descuenta automáticamente aquellas filas con prórroga activa (nivel === 'prorroga_activa')
+      let cntAlt = 0;
+      let cntProx = 0;
+      allRecords.forEach(r => {
+        const dil = calculateDilacion(r);
+        if (dil.nivel === 'rojo') cntAlt++;
+        else if (dil.nivel === 'amarillo') cntProx++;
+      });
+
+      const cntAltEl = document.getElementById('cntAlertado');
+      if (cntAltEl) cntAltEl.innerText = cntAlt;
+
+      const cntProxEl = document.getElementById('cntProximo');
+      if (cntProxEl) cntProxEl.innerText = cntProx;
+
+      const totBadge = document.getElementById('totalRecordsBadge');
+      if (totBadge) totBadge.innerText = `Total: ${allRecords.length}`;
+    }
+
+    function filterData() {
+      if (activeTab === 'REPORTE_TECNICOS') return;
+
+      const searchInput = document.getElementById('searchInput');
+      const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
+      let list = [];
+
+      const getEst = (r) => String(r.Estado || r.estado || '').toUpperCase().trim();
+
+      if (activeTab === 'Hoja 1') list = [...allRecords];
+      else if (activeTab === 'PENDIENTE') list = allRecords.filter(r => PENDIENTE_STATES.includes(getEst(r)));
+      else if (activeTab === 'REPROGRAMA') list = allRecords.filter(r => getEst(r) === 'REPROGRAMA');
+      else if (activeTab === 'CANCELADO') list = allRecords.filter(r => CANCELADO_STATES.includes(getEst(r)));
+
+      if (activeTramoFilter !== 'ALL') {
+        list = list.filter(r => String(r.Tramo_Atencio || '').toUpperCase().trim() === activeTramoFilter);
+      }
+
+      if (search) {
+        list = list.filter(row => JSON.stringify(row).toLowerCase().includes(search));
+      }
+
+      list.sort((a, b) => {
+        let estA = String(a.Estado || a.estado || '').toUpperCase().trim();
+        let estB = String(b.Estado || b.estado || '').toUpperCase().trim();
+        if (estA !== estB) {
+          return estA.localeCompare(estB);
+        }
+        let tA = String(a.Tramo_Atencio || '').toUpperCase().trim();
+        let tB = String(b.Tramo_Atencio || '').toUpperCase().trim();
+        return tA.localeCompare(tB);
+      });
+
+      updateBadges();
+      renderTable(list);
+    }
+
+    function getTramoBadge(tramo) {
+      const t = String(tramo || '').toUpperCase().trim();
+      let cls = "bg-slate-100 text-slate-800 border-slate-200";
+      if (t === '08AM-12PM') cls = "bg-sky-100 text-sky-800 border-sky-300";
+      else if (t === '12PM-16PM') cls = "bg-amber-100 text-amber-800 border-amber-300";
+      else if (t === '16PM-20PM') cls = "bg-indigo-100 text-indigo-800 border-indigo-300";
+
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold border ${cls} inline-block whitespace-nowrap">${t || 'S/D'}</span>`;
+    }
+
+    function getEstadoBadge(estado) {
+      const est = String(estado || '').toUpperCase().trim();
+      let cls = "bg-slate-100 text-slate-800 border-slate-200";
+      
+      if (est === 'EN CAMINO') cls = "bg-cyan-100 text-cyan-800 border-cyan-300";
+      else if (est === 'EN PROCESO') cls = "bg-purple-100 text-purple-800 border-purple-300";
+      else if (est === 'PROGRAMADO') cls = "bg-amber-100 text-amber-800 border-amber-300";
+      else if (est === 'REPROGRAMA') cls = "bg-pink-100 text-pink-800 border-pink-300";
+      else if (est === 'FINALIZADO') cls = "bg-emerald-100 text-emerald-800 border-emerald-300";
+      else if (est === 'COORDINADO') cls = "bg-teal-100 text-teal-800 border-teal-300";
+      else if (est === 'AUSENTE') cls = "bg-rose-100 text-rose-800 border-rose-300";
+      else if (est === 'CANCELADO') cls = "bg-rose-100 text-rose-800 border-rose-300";
+      else if (est === 'TRANSFERIR') cls = "bg-violet-100 text-violet-800 border-violet-300";
+      else if (est === 'PLANTA') cls = "bg-blue-100 text-blue-800 border-blue-300";
+      else if (est === 'ZONA PELIGROSA') cls = "bg-red-100 text-red-900 border-red-300 font-extrabold";
+      else if (est === 'RESCATE') cls = "bg-yellow-100 text-yellow-800 border-yellow-300";
+      else if (CANCELADO_STATES.includes(est)) cls = "bg-rose-200 text-rose-900 border-rose-400";
+
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${cls} inline-block whitespace-nowrap">${est || 'S/D'}</span>`;
+    }
+
+    function renderTable(records) {
+      const thead = document.getElementById('tableHeaders');
+      const tbody = document.getElementById('dataTableBody');
+      const empty = document.getElementById('emptyState');
+      if (!tbody || !thead) return;
+
+      tbody.innerHTML = "";
+      thead.innerHTML = "";
+
+      if (records.length === 0) {
+        if (empty) empty.classList.remove('hidden');
+        return;
+      }
+      if (empty) empty.classList.add('hidden');
+
+      VISIBLE_COLS.forEach(col => {
+        const th = document.createElement('th');
+        th.className = "p-3 uppercase text-[10px] tracking-wider relative";
+        th.innerText = HEADER_LABELS[col] || col.replace('_', ' ');
+        
+        const resizer = document.createElement('div');
+        resizer.className = 'resizer';
+        th.appendChild(resizer);
+        makeResizable(th, resizer);
+
+        thead.appendChild(th);
+      });
+
+      const thGes = document.createElement('th');
+      thGes.className = "p-3 text-center uppercase text-[10px]";
+      thGes.innerText = "Gestión";
+      thead.appendChild(thGes);
+
+      const thAcc = document.createElement('th');
+      thAcc.className = "p-3 text-center uppercase text-[10px]";
+      thAcc.innerText = "Accion";
+      thead.appendChild(thAcc);
+
+      records.forEach(row => {
+        const tr = document.createElement('tr');
+        const dil = calculateDilacion(row);
+        const dni = String(row.dni_cliente || row.dni || '').trim();
+        const isDuplicate = duplicateDnis.has(dni);
+        const idOp = String(row["IDoperacion"] || row["idoperacion"] || "").trim();
+
+        let rowClasses = [];
+        if (dil.nivel === 'rojo') {
+          rowClasses.push("row-time-alert bg-rose-50/70 hover:bg-rose-100/80 transition border-b border-rose-200");
+        } else if (dil.nivel === 'amarillo') {
+          rowClasses.push("bg-amber-50/50 hover:bg-amber-100/60 transition border-b border-amber-200");
+        } else {
+          rowClasses.push("hover:bg-slate-50 transition border-b border-slate-100");
+        }
+
+        if (allowDuplicateAlerts && isDuplicate) {
+          rowClasses.push("row-duplicate-alert");
+        }
+
+        tr.className = rowClasses.join(' ');
+        tr.setAttribute('data-row-id', idOp);
+
+        VISIBLE_COLS.forEach(col => {
+          const td = document.createElement('td');
+          td.className = "p-3 text-[11px] text-slate-700 truncate max-w-[200px]";
+
+          if (col === 'Estado') {
+            td.innerHTML = getEstadoBadge(row[col]);
+          } else if (col === 'Tramo_Atencio') {
+            td.innerHTML = getTramoBadge(row[col]);
+          } else if (col === 'Tiempo_Transcurrido') {
+            td.className = "p-3 text-[11px] text-slate-700 whitespace-nowrap";
+            if (dil.puedeProrroga) {
+              td.innerHTML = `<button data-duracion-id="${esc(idOp)}" onclick="event.stopPropagation(); openProrrogaModal('${esc(idOp)}')" type="button" title="Clic para registrar compromiso / prórroga de técnico" class="px-2 py-0.5 rounded text-[10px] border ${dil.badgeCls} inline-flex flex-col items-center justify-center font-mono whitespace-nowrap cursor-pointer hover:scale-105 transition-transform shadow-xs leading-tight">${dil.html}</button>`;
+            } else {
+              td.innerHTML = `<button onclick="event.stopPropagation(); openDilacionModal('${esc(idOp)}')" type="button" title="Ver detalle de dilación" class="px-2 py-0.5 rounded text-[10px] border ${dil.badgeCls} inline-block font-mono whitespace-nowrap cursor-pointer hover:scale-105 transition-transform shadow-xs">${dil.texto}</button>`;
+            }
+          } else if (col === 'Agencia') {
+            td.innerHTML = getAgenciaBadge(row);
+          } else if (col === 'Observaciones') {
+            td.innerHTML = `<input type="text" value="${esc(row[col])}" data-id="${esc(idOp)}"
+              onchange="updateVirtualObservation(this.dataset.id, this.value)" 
+              class="w-full bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-brand-500 rounded px-1.5 py-1 text-[11px] uppercase transition" 
+              placeholder="Añadir comentario...">`;
+          } else if (col === 'dni_cliente') {
+            if (allowDuplicateAlerts && isDuplicate) {
+              td.innerHTML = `<span class="font-mono font-bold text-rose-700 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-600 animate-pulse"></i>${esc(row[col])}</span>`;
+            } else {
+              td.innerText = row[col] !== undefined && row[col] !== null ? row[col] : '-';
+            }
+          } else {
+            td.innerText = row[col] !== undefined && row[col] !== null ? row[col] : '-';
+          }
+          tr.appendChild(td);
+        });
+
+        const ges = getGestion(row);
+        if (ges) tr.style.boxShadow = ges.estado === 'GESTIONADO' ? 'inset 5px 0 0 #16a34a' : 'inset 5px 0 0 #f59e0b';
+        const tdGes = document.createElement('td');
+        tdGes.className = "p-3 text-center whitespace-nowrap";
+        tdGes.innerHTML = renderGestionBtn(idOp, ges);
+        tr.appendChild(tdGes);
+
+        const tdAcc = document.createElement('td');
+        tdAcc.className = "p-3 text-center whitespace-nowrap";
+        tdAcc.innerHTML = `<div class="flex flex-nowrap items-center justify-center gap-1">
+          <button data-id="${esc(idOp)}" onclick="openModalForEdit(this.dataset.id)" title="Modificar Estado / Técnico" class="p-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg transition flex-shrink-0">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+          </button>
+          <button data-id="${esc(idOp)}" onclick="openPlantillaModal(this.dataset.id)" title="Generar Plantilla General (copiar para Telegram)" class="p-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg transition flex-shrink-0">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+          </button></div>
+        `;
+        tr.appendChild(tdAcc);
+
+        tbody.appendChild(tr);
+      });
+
+      lucide.createIcons();
+    }
+
+    /* ===== GESTIÓN DE PRÓRROGA / COMPROMISO DE TÉCNICO ===== */
+    function openProrrogaModal(idOp) {
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === String(idOp).trim());
+      if (!rec) return;
+
+      const est = String(rec.Estado || rec.estado || '').toUpperCase().trim();
+      if (!ESTADOS_CON_PRORROGA.includes(est)) {
+        openDilacionModal(idOp);
+        return;
+      }
+
+      document.getElementById('prorrogaIDoperacion').value = idOp;
+      const cliente = rec.nom_cliente || rec.Cliente || 'Sin nombre';
+      const tecnico = rec.Cuadrilla || rec.cuadrilla || 'Sin técnico';
+      document.getElementById('prorrogaSubtitle').innerText = `${idOp} · ${cliente} (${tecnico})`;
+
+      const dil = calculateDilacion(rec);
+      document.getElementById('prorrogaTiempoReal').innerText = dil.transcurridoTexto || dil.texto;
+      document.getElementById('prorrogaEstadoActualBadge').innerHTML = getEstadoBadge(est);
+
+      const inputMin = document.getElementById('prorrogaMinutosInput');
+      const currentMins = Number(rec._prorrogaMinutos) || '';
+      inputMin.value = currentMins ? currentMins : 20;
+
+      const btnQuitar = document.getElementById('btnQuitarProrroga');
+      if (btnQuitar) {
+        const tieneProrroga = (Number(rec._prorrogaHastaTs) || 0) > 0;
+        btnQuitar.disabled = !tieneProrroga;
+        btnQuitar.classList.toggle('opacity-50', !tieneProrroga);
+        btnQuitar.classList.toggle('cursor-not-allowed', !tieneProrroga);
+      }
+
+      document.getElementById('modalProrroga').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => inputMin.focus(), 50);
+    }
+
+    function closeProrrogaModal() {
+      const modal = document.getElementById('modalProrroga');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function setProrrogaQuickMin(mins) {
+      const input = document.getElementById('prorrogaMinutosInput');
+      if (input) {
+        input.value = mins;
+        input.focus();
+      }
+    }
+
+    function guardarProrrogaTecnico() {
+      const idOp = String(document.getElementById('prorrogaIDoperacion').value || '').trim();
+      const minsRaw = parseInt(document.getElementById('prorrogaMinutosInput').value, 10);
+
+      if (isNaN(minsRaw) || minsRaw <= 0) {
+        alert("Ingresa un tiempo válido mayor a 0 minutos.");
+        return;
+      }
+
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === idOp);
+      if (!rec) return;
+
+      rec._prorrogaMinutos = minsRaw;
+      rec._prorrogaHastaTs = Date.now() + (minsRaw * 60000);
+      rec._prorrogaVencidaNotificada = false;
+
+      saveToStorage();
+      closeProrrogaModal();
+      renderAll();
+      pushMasterRecordsToDataSheet();
+
+      showToast("⏳ Prórroga Iniciada", `Compromiso registrado por ${minsRaw} min para la orden ${idOp}.`);
+    }
+
+    function quitarProrrogaTecnico() {
+      const idOp = String(document.getElementById('prorrogaIDoperacion').value || '').trim();
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === idOp);
+      if (!rec) return;
+
+      rec._prorrogaHastaTs = 0;
+      rec._prorrogaMinutos = 0;
+      rec._prorrogaVencidaNotificada = false;
+
+      saveToStorage();
+      closeProrrogaModal();
+      renderAll();
+      pushMasterRecordsToDataSheet();
+
+      showToast("Prórroga Eliminada", `Se restauró el cálculo de tiempo normal en ${idOp}.`);
+    }
+
+    function verDetalleDesdeProrroga() {
+      const idOp = String(document.getElementById('prorrogaIDoperacion').value || '').trim();
+      closeProrrogaModal();
+      if (idOp) openDilacionModal(idOp);
+    }
+
+    /* ===== MARCAS DE GESTIÓN EN LÍNEA (evitar doble gestión) ===== */
+    let lastSyncTs = 0;
+    let lastFetchSig = '';
+    const GESTION_POLL_MS = 15000;
+
+    function gKey(r) { return String(r.IDoperacion || r.idoperacion || '').trim(); }
+
+    function getGestion(rec) {
+      const e = String(rec.Gestion_Estado || '').toUpperCase().trim();
+      if (e !== 'TOMADO' && e !== 'GESTIONADO') return null;
+      return { estado: e, por: String(rec.Gestion_Por || '').trim(), hora: Number(rec.Gestion_Hora) || 0 };
+    }
+
+    function gHace(ts) {
+      if (!ts) return '';
+      const min = Math.max(0, Math.round((Date.now() - ts) / 60000));
+      if (min < 1) return 'hace un momento';
+      if (min < 60) return `hace ${min} min`;
+      const h = Math.floor(min / 60);
+      return `hace ${h}h ${min % 60}m`;
+    }
+
+    const GESTORES = ['ROSA', 'WENDY', 'MICHELL'];
+
+    function getGestorNombre() {
+      const n = (localStorage.getItem('gestor_nombre') || '').toUpperCase().trim();
+      return GESTORES.includes(n) ? n : '';
+    }
+
+    function pedirGestor(callback) {
+      const previo = document.getElementById('gestorPicker');
+      if (previo) previo.remove();
+      const actual = getGestorNombre();
+      const ov = document.createElement('div');
+      ov.id = 'gestorPicker';
+      ov.className = 'fixed inset-0 z-[10000] bg-slate-900/50 flex items-center justify-center p-4';
+      ov.innerHTML = `
+        <div class="bg-white rounded-xl shadow-2xl p-5 w-72">
+          <div class="text-sm font-bold text-slate-800 mb-1">¿Quién eres?</div>
+          <div class="text-xs text-slate-500 mb-3">Se mostrará a los demás al tomar o gestionar un registro.</div>
+          <div class="flex flex-col gap-2">
+            ${GESTORES.map(g => `<button type="button" data-g="${g}" class="gestor-opt w-full px-3 py-2 rounded-lg border text-sm font-bold transition ${g === actual ? 'bg-amber-100 border-amber-400 text-amber-800' : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-amber-50 hover:border-amber-300'}">${g}</button>`).join('')}
+          </div>
+          <button type="button" id="gestorCancel" class="w-full mt-3 text-xs text-slate-400 hover:text-slate-600">Cancelar</button>
+        </div>`;
+      document.body.appendChild(ov);
+      ov.querySelectorAll('.gestor-opt').forEach(b => b.addEventListener('click', () => {
+        localStorage.setItem('gestor_nombre', b.dataset.g);
+        ov.remove();
+        if (typeof callback === 'function') callback(b.dataset.g);
+      }));
+      ov.querySelector('#gestorCancel').addEventListener('click', () => ov.remove());
+      ov.addEventListener('mousedown', e => { if (e.target === ov) ov.remove(); });
+    }
+
+    function renderGestionBtn(idOp, g) {
+      const id = esc(idOp);
+      if (!g) {
+        return `<button type="button" data-id="${id}" onclick="onGestionClick(this, this.dataset.id)" title="Libre · clic para TOMAR este registro" class="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-amber-600 hover:border-amber-300 hover:bg-amber-50 transition"><i data-lucide="hand" class="w-3.5 h-3.5"></i></button>`;
+      }
+      const corto = esc((g.por || '').split(' ')[0].slice(0, 10));
+      if (g.estado === 'GESTIONADO') {
+        return `<button type="button" data-id="${id}" onclick="onGestionClick(this, this.dataset.id)" title="GESTIONADO por ${esc(g.por)} ${gHace(g.hora)}" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-[10px] font-bold"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>${corto}</button>`;
+      }
+      return `<button type="button" data-id="${id}" onclick="onGestionClick(this, this.dataset.id)" title="EN GESTIÓN por ${esc(g.por)} ${gHace(g.hora)}" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg border border-amber-300 bg-amber-100 text-amber-800 text-[10px] font-bold"><i data-lucide="user-check" class="w-3.5 h-3.5"></i>${corto}</button>`;
+    }
+
+    function closeGestionMenu() {
+      const m = document.getElementById('gestionMenu');
+      if (m) m.remove();
+      document.removeEventListener('mousedown', gestionOutside, true);
+    }
+    function gestionOutside(e) {
+      const m = document.getElementById('gestionMenu');
+      if (m && !m.contains(e.target)) closeGestionMenu();
+    }
+
+    function onGestionClick(btn, idOp) {
+      closeGestionMenu();
+      const rec = allRecords.find(r => gKey(r) === String(idOp).trim());
+      if (!rec) return;
+      const g = getGestion(rec);
+      if (!g) { setGestion(idOp, 'TOMAR'); return; }
+
+      const nombre = getGestorNombre();
+      const mio = nombre && g.por === nombre;
+      const titulo = g.estado === 'GESTIONADO' ? 'Gestionado' : 'En gestión';
+      const m = document.createElement('div');
+      m.id = 'gestionMenu';
+      m.className = 'fixed z-[9999] bg-white border border-slate-300 rounded-lg shadow-xl p-2 text-xs w-56';
+      const b = (label, accion, cls) => `<button type="button" onclick="setGestion('${esc(idOp)}','${accion}')" class="w-full text-left px-2 py-1.5 rounded hover:bg-slate-100 ${cls || ''}">${label}</button>`;
+      m.innerHTML = `
+        <div class="px-2 pb-1.5 mb-1 border-b border-slate-200">
+          <div class="font-bold text-slate-800">${titulo}${mio ? ' (tú)' : ''}</div>
+          <div class="text-slate-500">${esc(g.por)} · ${gHace(g.hora)}</div>
+        </div>
+        ${g.estado !== 'GESTIONADO' ? b('✔ Marcar como GESTIONADO', 'GESTIONADO', 'text-emerald-700 font-semibold') : ''}
+        ${!(g.estado === 'TOMADO' && mio) ? b('✋ Tomar yo este registro', 'TOMAR', 'text-amber-700 font-semibold') : ''}
+        ${b('↩ Liberar (quitar marca)', 'LIBERAR', 'text-slate-600')}
+        <button type="button" onclick="closeGestionMenu(); pedirGestor()" class="w-full text-left px-2 py-1.5 rounded hover:bg-slate-100 text-slate-400">Cambiar mi nombre (${esc(nombre || 'sin definir')})</button>`;
+      document.body.appendChild(m);
+      const r = btn.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - 232, Math.max(8, r.right - 224));
+      const top = (r.bottom + 4 + m.offsetHeight > window.innerHeight) ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4;
+      m.style.left = left + 'px';
+      m.style.top = top + 'px';
+      setTimeout(() => document.addEventListener('mousedown', gestionOutside, true), 0);
+    }
+
+    function gFetchLatest() {
+      return fetch(`${SCRIPT_WEB_APP_URL}?sheet=Hoja%201&startCol=AG&_=${Date.now()}`, { redirect: "follow" })
+        .then(res => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); });
+    }
+
+    function setGestion(idOp, accion) {
+      closeGestionMenu();
+      const nombre = getGestorNombre();
+      if (!nombre) { pedirGestor(() => setGestion(idOp, accion)); return; }
+      const id = String(idOp).trim();
+      setSyncStatus("loading", "Actualizando marca...");
+
+      gFetchLatest().then(latest => {
+        const byId = {};
+        if (Array.isArray(latest)) latest.forEach(r => { byId[gKey(r)] = r; });
+        allRecords.forEach(r => {
+          const l = byId[gKey(r)];
+          if (l) {
+            r.Gestion_Estado = l.Gestion_Estado || '';
+            r.Gestion_Por = l.Gestion_Por || '';
+            r.Gestion_Hora = l.Gestion_Hora || '';
+          }
+        });
+
+        const rec = allRecords.find(r => gKey(r) === id);
+        if (!rec) { setSyncStatus("success", "Sincronizado"); return; }
+
+        if (accion === 'TOMAR') {
+          const g = getGestion(rec);
+          if (g && g.estado === 'TOMADO' && g.por !== nombre) {
+            if (!confirm(`⚠ Este registro ya está en gestión por ${g.por} (${gHace(g.hora)}).\n\n¿Tomarlo de todas formas?`)) {
+              setSyncStatus("success", "Sincronizado");
+              renderAll();
+              return;
+            }
+          }
+          rec.Gestion_Estado = 'TOMADO'; rec.Gestion_Por = nombre; rec.Gestion_Hora = Date.now();
+        } else if (accion === 'GESTIONADO') {
+          rec.Gestion_Estado = 'GESTIONADO'; rec.Gestion_Por = nombre; rec.Gestion_Hora = Date.now();
+        } else {
+          rec.Gestion_Estado = ''; rec.Gestion_Por = ''; rec.Gestion_Hora = '';
+        }
+
+        pushMasterRecordsToDataSheet();
+        renderAll();
+
+        setTimeout(() => {
+          gFetchLatest().then(l => {
+            const lr = (Array.isArray(l) ? l : []).find(r => gKey(r) === id);
+            const guardado = String((lr && lr.Gestion_Estado) || '');
+            if (guardado !== String(rec.Gestion_Estado || '')) {
+              showToast("No se pudo confirmar la marca en el Sheet", "Verifica que 'Hoja 1' tenga las columnas Gestion_Estado, Gestion_Por y Gestion_Hora para que los demás vean la marca.");
+            }
+          }).catch(() => {});
+        }, 6000);
+      }).catch(err => {
+        console.error(err);
+        setSyncStatus("error", "No se pudo marcar");
+        showToast("No se pudo marcar", "Sin conexión con el Sheet. Intenta de nuevo.");
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setInterval(() => syncBitacoraFromGoogleSheet(true), GESTION_POLL_MS);
+    });
+
+    function makeResizable(th, resizer) {
+      let x = 0;
+      let w = 0;
+
+      resizer.addEventListener('mousedown', function(e) {
+        x = e.clientX;
+        w = th.offsetWidth;
+        resizer.classList.add('resizing');
+        document.addEventListener('mousemove', mouseMove);
+        document.addEventListener('mouseup', mouseUp);
+        e.preventDefault();
+      });
+
+      function mouseMove(e) {
+        const dx = e.clientX - x;
+        th.style.width = `${Math.max(60, w + dx)}px`;
+      }
+
+      function mouseUp() {
+        resizer.classList.remove('resizing');
+        document.removeEventListener('mousemove', mouseMove);
+        document.removeEventListener('mouseup', mouseUp);
+      }
+    }
+
+    function openDilacionModal(idOp) {
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === String(idOp).trim());
+      if (!rec) return;
+
+      const dil = calculateDilacion(rec);
+      const header = document.getElementById('popupDilacionHeader');
+      if (header) {
+        if (dil.nivel === 'rojo') {
+          header.className = "p-4 rounded-xl border flex items-center justify-between bg-rose-50 border-rose-200 text-rose-900";
+        } else if (dil.nivel === 'amarillo') {
+          header.className = "p-4 rounded-xl border flex items-center justify-between bg-amber-50 border-amber-200 text-amber-900";
+        } else if (dil.nivel === 'prorroga_activa') {
+          header.className = "p-4 rounded-xl border flex items-center justify-between bg-indigo-50 border-indigo-200 text-indigo-900";
+        } else {
+          header.className = "p-4 rounded-xl border flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-900";
+        }
+      }
+
+      document.getElementById('popupDilacionTiempo').innerText = dil.texto;
+      document.getElementById('popupDilacionEstadoBadge').innerHTML = getEstadoBadge(rec.Estado || rec.estado);
+      document.getElementById('popupDilacionID').innerText = idOp;
+      document.getElementById('popupDilacionCodPedido').innerText = rec.valida_cod_pedido || rec.cod_pedido || '-';
+      document.getElementById('popupDilacionCliente').innerText = rec.nom_cliente || rec.Cliente || '-';
+      document.getElementById('popupDilacionDNI').innerText = rec.dni_cliente || rec.dni || '-';
+      document.getElementById('popupDilacionTel').innerText = rec.telefono || '-';
+      document.getElementById('popupDilacionTelAlt').innerText = rec.telefono_alternativo || '-';
+      document.getElementById('popupDilacionDireccion').innerText = rec.direccion_cliente || '-';
+      document.getElementById('popupDilacionDistrito').innerText = rec.Distrito || rec.distrito || '-';
+      document.getElementById('popupDilacionTecnico').innerText = rec.Cuadrilla || rec.cuadrilla || rec.Tecnico || 'SIN ASIGNAR';
+      document.getElementById('popupDilacionTramo').innerHTML = getTramoBadge(rec.Tramo_Atencio || rec.horario);
+      document.getElementById('popupDilacionHInicio').innerText = rec.H_Inicio || '-';
+      document.getElementById('popupDilacionHProceso').innerText = rec.H_Proceso || '-';
+      document.getElementById('popupDilacionFAsign').innerText = rec.F_Asignacion || rec.fecha_registro || '-';
+      document.getElementById('popupDilacionObs').innerText = rec.Observaciones || 'Sin observaciones registradas.';
+
+      const popup = document.getElementById('modalDilacion');
+      if (popup) popup.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDilacionModal() {
+      document.getElementById('modalDilacion').classList.add('hidden');
+    }
+
+    function openModalForEdit(idOp) {
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === String(idOp).trim());
+      if (!rec) return;
+
+      document.getElementById('modalIDoperacion').value = idOp;
+      document.getElementById('modalIDopLabel').innerText = idOp;
+      document.getElementById('modalClienteNombre').innerText = rec.nom_cliente || rec.Cliente || 'N/A';
+      document.getElementById('modalClienteDNI').innerText = rec.dni_cliente || rec.dni || 'N/A';
+      document.getElementById('modalEstadoSelect').value = String(rec.Estado || rec.estado || 'EN PROCESO').toUpperCase().trim();
+      document.getElementById('modalTecnico').value = String(rec.Cuadrilla || rec.cuadrilla || rec.Tecnico || '').toUpperCase();
+      document.getElementById('modalObservaciones').value = String(rec.Observaciones || '').toUpperCase();
+      document.getElementById('modalTramo').value = normalizeTramo(rec.Tramo_Atencio || rec.horario || '08AM-12PM');
+      document.getElementById('modalFechaReprograma').value = formatDateForInput(rec.fecha_programacion || rec.F_Reprograma || '');
+
+      toggleReprogramaFields();
+      document.getElementById('modalEstado').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalEstado').classList.add('hidden');
+    }
+
+    function toggleReprogramaFields() {
+      const estSelect = document.getElementById('modalEstadoSelect');
+      const section = document.getElementById('reprogramaSection');
+      if (estSelect && section) {
+        if (estSelect.value === 'REPROGRAMA') section.classList.remove('hidden');
+        else section.classList.add('hidden');
+      }
+    }
+
+    function actualizarObsReprograma() {
+      const estSelect = document.getElementById('modalEstadoSelect');
+      if (!estSelect || estSelect.value !== 'REPROGRAMA') return;
+
+      const fechaVal = (document.getElementById('modalFechaReprograma') || {}).value || '';
+      const fm = fechaVal.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!fm) return;
+
+      const idOp = (document.getElementById('modalIDoperacion') || {}).value;
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === String(idOp).trim());
+      if (!rec) return;
+
+      const dias = ['DOM.', 'LUN.', 'MAR.', 'MIÉ.', 'JUE.', 'VIE.', 'SÁB.'];
+      const fecha = new Date(parseInt(fm[1], 10), parseInt(fm[2], 10) - 1, parseInt(fm[3], 10));
+      const diaTxt = `${dias[fecha.getDay()]} ${fm[3]}/${fm[2]}`;
+
+      const cod = String(rec.cod_pedido || rec.valida_cod_pedido || '').trim();
+      const dni = String(rec.dni_cliente || rec.dni || '').trim();
+      const cel = String(rec.telefono || '').trim();
+      const tramo = String(document.getElementById('modalTramo').value || '').trim();
+      const tec = String(document.getElementById('modalTecnico').value || '').toUpperCase().trim();
+
+      const partes = [];
+      if (cod) partes.push(`COD: ${cod}`);
+      if (dni) partes.push(`DNI: ${dni}`);
+      partes.push(diaTxt);
+      if (cel) partes.push(`CEL. ${cel}`);
+      if (tramo) partes.push(tramo);
+      if (tec) partes.push(`TEC. ${tec}`);
+
+      document.getElementById('modalObservaciones').value = partes.join(' ').toUpperCase();
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const idOpEl = document.getElementById('modalIDoperacion');
+      if (!idOpEl) return;
+      
+      const idOp = idOpEl.value;
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion).trim() === String(idOp).trim());
+      if (!rec) return;
+
+      const estadoAnterior = String(rec.Estado || rec.estado || '').toUpperCase().trim();
+      const nuevoEstado = document.getElementById('modalEstadoSelect').value;
+
+      // Si cambia de estado, limpiar automáticamente la prórroga
+      if (estadoAnterior !== nuevoEstado) {
+        rec._prorrogaHastaTs = 0;
+        rec._prorrogaMinutos = 0;
+        rec._prorrogaVencidaNotificada = false;
+      }
+
+      rec.Estado = nuevoEstado;
+      rec._savedEstadoToday = nuevoEstado;
+      if (rec.estado !== undefined) rec.estado = nuevoEstado;
+
+      const nuevaCuadrilla = String(document.getElementById('modalTecnico').value).toUpperCase().trim();
+      rec.Cuadrilla = nuevaCuadrilla;
+      if (rec.cuadrilla !== undefined) rec.cuadrilla = nuevaCuadrilla;
+
+      rec.Observaciones = String(document.getElementById('modalObservaciones').value).toUpperCase();
+
+      rec.Tramo_Atencio = document.getElementById('modalTramo').value;
+
+      const fechaEl = document.getElementById('modalFechaReprograma');
+      if (fechaEl && fechaEl.value) {
+        const parts = fechaEl.value.split('-');
+        if (parts.length === 3) {
+          rec.fecha_programacion = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        } else {
+          rec.fecha_programacion = fechaEl.value;
+        }
+      }
+
+      saveToStorage();
+      closeModal();
+      detectDuplicateDnis();
+      renderAll();
+      pushMasterRecordsToDataSheet();
+
+      showToast("Actualizado", `Registro [${idOp}] actualizado correctamente.`);
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = "";
+      filterData();
+    }
+
+    function setSyncStatus(state, text) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      if (txt) txt.innerText = text;
+
+      if (dot) {
+        if (state === 'loading') {
+          dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        } else if (state === 'success') {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-rose-500";
+        }
+      }
+    }
+  
+    /* ===== PLANTILLA GENERAL (copiar para Telegram) ===== */
+    function plGet(row, aliases) {
+      const map = {};
+      Object.keys(row).forEach(k => { const nk = normKey(k); if (!(nk in map)) map[nk] = k; });
+      for (const a of aliases) {
+        const k = map[normKey(a)];
+        if (k !== undefined) {
+          const v = String(row[k] === undefined || row[k] === null ? '' : row[k]).trim();
+          if (v) return v;
+        }
+      }
+      return '';
+    }
+
+    function plTecnicoCorto(raw) {
+      if (isCuadrillaEmpty(raw)) return '';
+      const s = String(raw).trim().replace(/^TECSYCOM\s+SGI\s+/i, '').replace(/^TE\d+\s+/i, '').replace(/\s+/g, ' ');
+      const w = s.split(' ').filter(Boolean);
+      if (w.length >= 4) return w[0] + ' ' + w[2];
+      if (w.length === 3) return w[0] + ' ' + w[1];
+      return s;
+    }
+
+    function plCoordUrl(row) {
+      const c = plGet(row, ['coordenadas_direccion', 'cord_xy_dir', 'coord_xy', 'coordenadas', 'georeferencia']);
+      if (/^https?:\/\//i.test(c)) return c;
+      let m = c.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
+      if (!m) {
+        const la = plGet(row, ['latitud', 'lat']), lo = plGet(row, ['longitud', 'lon', 'lng']);
+        if (la && lo) m = [null, la, lo];
+      }
+      if (!m) return '';
+      const n1 = parseFloat(m[1]), n2 = parseFloat(m[2]);
+      return (isNaN(n1) || isNaN(n2)) ? '' : `http://maps.google.com/?q=${n1},${n2}`;
+    }
+
+    function plDni(v) {
+      v = String(v || '').trim();
+      return (/^\d+$/.test(v) && v.length < 8) ? v.padStart(8, '0') : v;
+    }
+
+    function plNum(v) {
+      v = String(v || '').trim();
+      return /^\d+$/.test(v) ? String(parseInt(v, 10)) : v;
+    }
+
+    function plServicio(row) {
+      const ont = plGet(row, ['TipoONT', 'tipo_ont']).toUpperCase();
+      const mesh = plGet(row, ['Mesh_modo', 'mesh_modo', 'mesh']).toUpperCase();
+      const partes = [];
+      if (/INSTALA/.test(ont) && !/NO\s+CORRESPONDE/.test(ont)) partes.push('INST. WIFI-6');
+      if (mesh) partes.push(mesh);
+      return partes.join(' + ');
+    }
+
+    function plCto(row) {
+      const uso = plGet(row, ['CTO_Uso', 'cto_uso']);
+      if (/^OTRA$/i.test(uso)) return plGet(row, ['4ta CTO', 'cuarta_cto', 'cto_4ta']);
+      return uso || plGet(row, ['cto', 'nap', 'cto_nap', 'codigo_cto']);
+    }
+
+    function buildPlantillaGeneral(row) {
+      const tipo = plGet(row, ['tipo_trabajo', 'tipotrabajo', 'tipo_de_trabajo', 'tipo_orden', 'tipo_servicio', 'tipo_operacion', 'tipo_atencion']) || 'ALTA NUEVA';
+      const servicio = plServicio(row);
+      const plan = plGet(row, ['plan', 'plan_internet', 'plan_servicio', 'nombre_plan', 'plan_contratado', 'Paquete', 'Campaña', 'velocidad']);
+      const L = [];
+      L.push(`**TIPO TRABAJO:** ${tipo.toUpperCase()}`);
+      if (servicio) L.push(servicio);
+      L.push(`**AGENDADO:** ${plGet(row, ['Tramo_Atencio', 'horario', 'agendado'])}`);
+      L.push(`**CÓDIGO:** ${plGet(row, ['valida_cod_pedido', 'cod_pedido', 'codigo'])}`);
+      L.push(`**CLIENTE:** ${plGet(row, ['nom_cliente', 'Cliente', 'nombre_cliente'])}`);
+      L.push(`**DNI:** ${plDni(plGet(row, ['dni_cliente', 'dni']))}`);
+      L.push(`**DIRECCIÓN:** ${plGet(row, ['direccion_cliente', 'direccion'])}`);
+      L.push(`**CORD XY DIR:** ${plCoordUrl(row)}`);
+      L.push(`**DISTRITO:** ${plGet(row, ['Distrito', 'distrito']).toUpperCase()}`);
+      L.push(`**PLAN:** ${plan}`);
+      L.push(`**TELF.1:** ${plGet(row, ['telefono', 'telefono_1', 'telefono1', 'celular'])}`);
+      L.push(`**TELF.2:** ${plGet(row, ['telefono_2', 'telefono2', 'telf2', 'celular_2', 'telefono_secundario', 'telefono_adicional'])}`);
+      L.push('');
+      L.push(`**TELF ALTERNATIVO:** ${plGet(row, ['telefono_alternativo', 'telf_alternativo', 'telefono_alt']) || '0'}`);
+      L.push(`**CTO:** ${plCto(row)}`);
+      L.push(`**PUERTO:** ${plNum(plGet(row, ['Puerto Utilizado', 'puerto_utilizado', 'puerto', 'port', 'puerto_cto', 'puerto_nap']))}`);
+      L.push('');
+      L.push(`**TÉCNICO:** ${plTecnicoCorto(plGet(row, ['Cuadrilla', 'cuadrilla', 'tecnico']))}`);
+      L.push(`**ESTADO:** ${plGet(row, ['Estado', 'estado'])}`);
+      L.push(`**OBSERVACIONES:** ${plGet(row, ['Observaciones'])}`);
+      return L.join('\n');
+    }
+
+    function openPlantillaModal(idOp) {
+      const rec = allRecords.find(r => String(r.IDoperacion || r.idoperacion || '').trim() === String(idOp).trim());
+      if (!rec) return;
+      document.getElementById('plantillaTexto').value = buildPlantillaGeneral(rec);
+      document.getElementById('modalPlantilla').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePlantillaModal() {
+      document.getElementById('modalPlantilla').classList.add('hidden');
+    }
+
+    function copiarPlantilla() {
+      const ta = document.getElementById('plantillaTexto');
+      const txt = ta.value;
+      const ok = () => showToast('Plantilla copiada', 'Ya puedes pegarla en Telegram.');
+      const fallback = () => {
+        ta.focus(); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { showToast('No se pudo copiar', 'Selecciona el texto y copia manualmente.', true); }
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+  </script>
+</body>
+</html>
