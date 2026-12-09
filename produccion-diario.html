@@ -4,29 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Informe Detallado de Gestión Operativa</title>
-    <!-- Favicon -->
+    <!-- Favicon de Estadísticas / Analytics -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF5A0A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='m19 9-5 5-4-4-3 3'/%3E%3Ccircle cx='19' cy='9' r='1.5' fill='%23FF5A0A'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            DEFAULT: '#FF5A0A',
-                            50: '#fff5f0',
-                            100: '#ffe8dc',
-                            200: '#ffd0b8',
-                            500: '#FF5A0A',
-                            600: '#e04a00',
-                            700: '#b83900'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <!-- Chart.js DataLabels Plugin -->
@@ -44,16 +25,16 @@
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 1); }
     </style>
 </head>
-<body class="h-full flex flex-col font-sans antialiased bg-slate-50 text-slate-800 selection:bg-brand-500 selection:text-white">
+<body class="h-full flex flex-col font-sans antialiased bg-slate-50 text-slate-800 selection:bg-[#FF5A0A] selection:text-white">
 
     <!-- Input Unificado para Selección de Archivo CSV/TXT -->
     <input type="file" id="csvFileInput" accept=".csv, .txt" class="hidden">
 
     <!-- Header principal en modo claro -->
     <header class="border-b border-slate-200 bg-white/90 backdrop-blur sticky top-0 z-40 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center space-x-3">
-                <div class="p-2 bg-brand-50 text-brand-500 rounded-xl border border-brand-100">
+                <div class="p-2 bg-orange-50 text-[#FF5A0A] rounded-xl border border-orange-200">
                     <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
                 </div>
                 <div>
@@ -62,19 +43,12 @@
                 </div>
             </div>
 
-            <div class="flex items-center space-x-3 flex-wrap gap-2">
-                <!-- Selector del Mes en Curso / Específico -->
-                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
-                    <i data-lucide="calendar" class="w-4 h-4 text-brand-500 ml-1"></i>
-                    <span class="text-xs font-semibold text-slate-600 hidden sm:inline">Mes:</span>
-                    <input type="month" id="filterMonthSelect" class="bg-white text-xs font-semibold text-slate-800 border border-slate-300 rounded-md px-2 py-1 focus:outline-none focus:border-brand-500 transition">
-                </div>
-
+            <div class="flex items-center space-x-3">
                 <button id="btnReloadSheet" class="px-3.5 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600"></i>
-                    <span>Sincronizar Sheet</span>
+                    <span>Sincronizar Google Sheet</span>
                 </button>
-                <button id="btnSelectFileHeader" class="px-3.5 py-1.5 text-xs font-medium bg-brand-500 hover:bg-brand-600 text-white rounded-lg transition-all flex items-center gap-1.5 shadow-md shadow-brand-500/20 cursor-pointer">
+                <button id="btnSelectFileHeader" class="px-3.5 py-1.5 text-xs font-medium bg-[#FF5A0A] hover:bg-orange-600 text-white rounded-lg transition-all flex items-center gap-1.5 shadow-md shadow-orange-600/15 cursor-pointer">
                     <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                     <span>Subir CSV</span>
                 </button>
@@ -82,19 +56,19 @@
         </div>
     </header>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 custom-scrollbar overflow-y-auto">
+    <main class="flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 custom-scrollbar overflow-y-auto">
 
-        <!-- Banner de Carga / Dropzone -->
-        <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-brand-500 bg-white hover:bg-brand-50/30 rounded-2xl p-6 text-center transition-all cursor-pointer relative group shadow-sm">
-            <div class="flex flex-col items-center justify-center space-y-2 pointer-events-none">
-                <div class="p-3 bg-brand-50 rounded-full text-brand-500 group-hover:scale-110 transition-transform">
-                    <i data-lucide="file-up" class="w-8 h-8"></i>
+        <!-- Banner de Carga / Dropzone en modo claro -->
+        <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-[#FF5A0A] bg-white hover:bg-orange-50/20 rounded-2xl p-5 text-center transition-all cursor-pointer relative group shadow-sm">
+            <div class="flex flex-col items-center justify-center space-y-1.5 pointer-events-none">
+                <div class="p-2.5 bg-orange-50 rounded-full text-[#FF5A0A] group-hover:scale-110 transition-transform">
+                    <i data-lucide="file-up" class="w-7 h-7"></i>
                 </div>
                 <div class="text-sm font-medium text-slate-800">
-                    Arrastra tu archivo CSV aquí o <span class="text-brand-500 underline pointer-events-auto">examina tus carpetas</span>
+                    Arrastra tu archivo CSV aquí o <span class="text-[#FF5A0A] underline pointer-events-auto">examina tus carpetas</span>
                 </div>
                 <p class="text-xs text-slate-500">Soporta archivos exportados de AppSheet, Excel, comas (,) o puntos y comas (;)</p>
-                <span id="fileNameDisplay" class="hidden text-xs bg-brand-50 text-brand-700 px-3 py-1 rounded-full border border-brand-200 font-mono mt-2"></span>
+                <span id="fileNameDisplay" class="hidden text-xs bg-orange-50 text-[#FF5A0A] px-3 py-1 rounded-full border border-orange-200 font-mono mt-1"></span>
             </div>
         </div>
 
@@ -102,36 +76,36 @@
         <section class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                    <i data-lucide="filter" class="w-4 h-4 text-brand-500"></i>
+                    <i data-lucide="filter" class="w-4 h-4 text-[#FF5A0A]"></i>
                     <span>Filtros Operativos Dinámicos</span>
                 </div>
-                <button id="btnClearFilters" class="text-xs text-slate-500 hover:text-brand-500 flex items-center gap-1 transition">
+                <button id="btnClearFilters" class="text-xs text-slate-500 hover:text-[#FF5A0A] flex items-center gap-1 transition">
                     <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Restablecer
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Fecha Específica (DD/MM/AAAA)</label>
-                    <select id="filterDateStart" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition">
-                        <option value="">Todas las Fechas del Mes</option>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Fecha de Gestión (DD/MM/AAAA)</label>
+                    <select id="filterDateStart" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF5A0A] focus:bg-white transition">
+                        <option value="">Todas las Fechas</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Estado de Gestión</label>
-                    <select id="filterEstado" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    <select id="filterEstado" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF5A0A] focus:bg-white transition">
                         <option value="">Todos los Estados</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Cuadrilla Asignada</label>
-                    <select id="filterCuadrilla" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    <select id="filterCuadrilla" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF5A0A] focus:bg-white transition">
                         <option value="">Todas las Cuadrillas</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Distrito / Zona</label>
-                    <select id="filterDistrito" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    <select id="filterDistrito" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF5A0A] focus:bg-white transition">
                         <option value="">Todos los Distritos</option>
                     </select>
                 </div>
@@ -140,18 +114,18 @@
 
         <!-- Tarjetas KPI -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm border-l-4 border-l-brand-500">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
                 <div>
                     <p class="text-xs font-medium text-slate-500">Total Operaciones</p>
                     <h3 id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
-                    <span class="text-[10px] text-brand-600 font-medium">Registros del mes</span>
+                    <span class="text-[10px] text-[#FF5A0A] font-medium">Registros procesados</span>
                 </div>
-                <div class="p-3 bg-brand-50 text-brand-500 rounded-xl border border-brand-100">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
                     <i data-lucide="layers" class="w-6 h-6"></i>
                 </div>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm border-l-4 border-l-emerald-500">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
                 <div>
                     <p class="text-xs font-medium text-slate-500">Gestiones Finalizadas</p>
                     <h3 id="kpiFinalizadas" class="text-2xl font-bold text-emerald-600 mt-1">0</h3>
@@ -162,24 +136,29 @@
                 </div>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm border-l-4 border-l-amber-500">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
                 <div>
                     <p class="text-xs font-medium text-slate-500">Técnicos / Cuadrillas</p>
-                    <h3 id="kpiCuadrillas" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
-                    <span class="text-[10px] text-slate-500 font-medium">Técnicos activos</span>
+                    <h3 id="kpiCuadrillas" class="text-2xl font-bold text-indigo-600 mt-1">0</h3>
+                    <span class="text-[10px] text-slate-500 font-medium">Técnicos en campo</span>
                 </div>
-                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl border border-amber-100">
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100">
                     <i data-lucide="users" class="w-6 h-6"></i>
                 </div>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-2 shadow-sm border-l-4 border-l-orange-400">
-                <div class="min-w-0">
-                    <p class="text-xs font-medium text-slate-500">Top Distrito</p>
-                    <h3 id="kpiTopDistrito" class="text-lg font-bold text-slate-800 mt-1 whitespace-nowrap truncate">-</h3>
-                    <span id="kpiTopDistritoCount" class="text-[10px] text-slate-500 font-medium">0 gestiones</span>
+            <!-- Top 3 Distritos -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3 shadow-sm">
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-medium text-slate-500 mb-1.5">Top 3 Distritos</p>
+                    <div id="kpiTopDistritosList" class="space-y-1 text-xs">
+                        <div class="flex items-center justify-between text-slate-400">
+                            <span>1. -</span>
+                            <span>0</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="p-3 bg-orange-50 text-orange-600 rounded-xl border border-orange-100 shrink-0">
+                <div class="p-3 bg-orange-50 text-[#FF5A0A] rounded-xl border border-orange-100 shrink-0">
                     <i data-lucide="map-pin" class="w-6 h-6"></i>
                 </div>
             </div>
@@ -188,18 +167,26 @@
         <!-- Bloque Principal de Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
-            <!-- Gráfico 1: Análisis por Días -->
+            <!-- Gráfico 1: Análisis por Días (Fecha_Gestion) Combinado Columnas + Líneas -->
             <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="calendar" class="w-5 h-5 text-brand-500"></i>
-                            Gestiones por Fecha (Mes Seleccionado)
+                            <i data-lucide="calendar" class="w-5 h-5 text-[#FF5A0A]"></i>
+                            Gestiones por Fecha (Fecha_Gestion)
                         </h2>
-                        <p class="text-xs text-slate-500">Organizadas en formato DD/MM/AAAA</p>
+                        <p class="text-xs text-slate-500">Columnas de gestiones totales combinadas con línea de operaciones finalizadas (DD/MM/AAAA)</p>
+                    </div>
+                    <!-- Badge indicador cuando se selecciona un técnico en la tabla -->
+                    <div id="selectedTechBadge" class="hidden items-center gap-1.5 bg-orange-50 text-[#FF5A0A] border border-orange-200 px-3 py-1 rounded-full text-xs font-semibold shadow-sm">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                        <span id="selectedTechName"></span>
+                        <button type="button" id="btnClearTechChart" title="Ver todos los técnicos" class="ml-1 hover:bg-orange-200/70 rounded-full p-0.5 transition">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
                     </div>
                 </div>
-                <div class="relative flex-1 min-h-[300px]">
+                <div class="relative flex-1 min-h-[330px]">
                     <canvas id="chartFechas"></canvas>
                 </div>
             </div>
@@ -208,55 +195,55 @@
             <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col">
                 <div class="mb-4">
                     <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="pie-chart" class="w-5 h-5 text-brand-500"></i>
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-emerald-600"></i>
                         Distribución por Estado
                     </h2>
                     <p class="text-xs text-slate-500">Proporción general de los resultados</p>
                 </div>
-                <div class="relative flex-1 min-h-[280px] flex items-center justify-center">
+                <div class="relative flex-1 min-h-[300px] flex items-center justify-center">
                     <canvas id="chartEstados"></canvas>
                 </div>
             </div>
         </div>
 
         <!-- Bloque de Cuadrillas y Finalizadas -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
             
             <!-- Gráfico de Barras: Cuadrilla vs Finalizadas -->
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col">
+            <div class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col">
                 <div class="mb-4">
                     <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="trophy" class="w-5 h-5 text-brand-500"></i>
+                        <i data-lucide="trophy" class="w-5 h-5 text-[#FF5A0A]"></i>
                         Técnicos / Cuadrillas: Operaciones Finalizadas
                     </h2>
-                    <p class="text-xs text-slate-500">Basado en la columna Cuadrilla</p>
+                    <p class="text-xs text-slate-500">Basado en la columna Cuadrilla (nombres reales de técnicos)</p>
                 </div>
-                <div class="relative flex-1 min-h-[320px]">
+                <div class="relative flex-1 min-h-[340px]">
                     <canvas id="chartCuadrillas"></canvas>
                 </div>
             </div>
 
-            <!-- Tabla de Cuadrillas -->
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-4">
+            <!-- Tabla de Cuadrillas sin barra horizontal -->
+            <div class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+                <div class="w-full">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                         <div>
                             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                <i data-lucide="list-checks" class="w-5 h-5 text-brand-500"></i>
-                                Rendimiento por Técnico / Cuadrilla
+                                <i data-lucide="list-checks" class="w-5 h-5 text-sky-600"></i>
+                                Tabla de Rendimiento por Técnico / Cuadrilla
                             </h2>
-                            <p class="text-xs text-slate-500">Efectividad y desglose de operaciones</p>
+                            <p class="text-xs text-slate-500">Haz clic en un técnico para filtrar solo el gráfico de Gestiones por Fecha</p>
                         </div>
                     </div>
-                    <div class="overflow-x-auto custom-scrollbar">
-                        <table class="w-full text-left text-xs text-slate-700">
+                    <div class="w-full">
+                        <table class="w-full table-fixed text-left text-xs text-slate-700">
                             <thead class="bg-slate-100 text-slate-600 uppercase font-semibold">
                                 <tr>
-                                    <th class="p-2.5 rounded-l-lg">Técnico / Cuadrilla</th>
-                                    <th class="p-2.5 text-center">Total</th>
-                                    <th class="p-2.5 text-center text-emerald-600">Finalizadas</th>
-                                    <th class="p-2.5 text-center text-amber-600">Otras</th>
-                                    <th class="p-2.5 text-right rounded-r-lg">% Efectividad</th>
+                                    <th class="w-[44%] px-2.5 py-2.5 rounded-l-lg">Técnico / Cuadrilla</th>
+                                    <th class="w-[13%] px-1.5 py-2.5 text-center">Total</th>
+                                    <th class="w-[15%] px-1.5 py-2.5 text-center text-emerald-600">Finaliz.</th>
+                                    <th class="w-[13%] px-1.5 py-2.5 text-center text-amber-600">Otras</th>
+                                    <th class="w-[15%] px-2 py-2.5 text-right rounded-r-lg">% Efect.</th>
                                 </tr>
                             </thead>
                             <tbody id="tableCuadrillasBody" class="divide-y divide-slate-100 font-medium">
@@ -268,48 +255,6 @@
             </div>
         </div>
 
-        <!-- Tabla Completa de Detalle de Registros -->
-        <section class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="database" class="w-5 h-5 text-brand-500"></i>
-                        Detalle de Gestiones en Vivo
-                    </h2>
-                    <p class="text-xs text-slate-500">Vista completa de registros del mes seleccionado</p>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <div class="relative flex-1 sm:w-64">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-                        <input type="text" id="tableSearchInput" placeholder="Buscar técnico, distrito, fecha..." class="w-full bg-slate-50 border border-slate-300 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-brand-500 focus:bg-white transition">
-                    </div>
-                    <button id="btnExportCSV" class="px-3 py-1.5 bg-brand-500 hover:bg-brand-600 text-white rounded-lg text-xs font-medium flex items-center gap-1.5 transition shadow-sm">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar
-                    </button>
-                </div>
-            </div>
-
-            <!-- Contenedor con barra de desplazamiento horizontal y vertical -->
-            <div class="overflow-x-auto max-h-[500px] overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg">
-                <table class="w-full text-left text-xs text-slate-700 border-collapse">
-                    <thead class="bg-slate-100 text-slate-600 uppercase font-semibold sticky top-0 z-10 shadow-sm">
-                        <tr id="tableHeaderRow">
-                            <!-- Encabezados cargados dinámicamente -->
-                        </tr>
-                    </thead>
-                    <tbody id="rawTableBody" class="divide-y divide-slate-100">
-                        <!-- Carga dinámica de todas las filas -->
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Contador de Registros -->
-            <div class="flex items-center justify-between mt-4 text-xs text-slate-500">
-                <span id="recordCounter" class="font-medium text-slate-700">Total: 0 registros cargados</span>
-                <span class="text-[11px] text-slate-400 italic">Desliza horizontalmente para ver todas las columnas</span>
-            </div>
-        </section>
-
     </main>
 
     <!-- Script Principal de Controladores y Lógica -->
@@ -319,9 +264,8 @@
         Chart.register(ChartDataLabels);
 
         let rawData = [];
-        let monthFilteredData = [];
         let filteredData = [];
-
+        let selectedCuadrillaForChart = null;
         let chartFechasInstance = null;
         let chartEstadosInstance = null;
         let chartCuadrillasInstance = null;
@@ -362,91 +306,58 @@
             return new Date(dateStr);
         }
 
-        function getCurrentYearMonth() {
-            const now = new Date();
-            const yyyy = now.getFullYear();
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            return `${yyyy}-${mm}`;
-        }
-
-        function getSheetNameFromMonth(monthStr) {
-            if (!monthStr) return "Data";
-            const [yyyy, mm] = monthStr.split('-');
-            return `Data_${mm}_${yyyy}`;
-        }
-
         window.onload = function() {
             lucide.createIcons();
-            
-            // Establecer el mes predeterminado (mes en curso)
-            const monthInput = document.getElementById('filterMonthSelect');
-            monthInput.value = getCurrentYearMonth();
-
             setupEventListeners();
             fetchGoogleSheetData();
         };
 
         function fetchGoogleSheetData() {
             const fileNameDisplay = document.getElementById('fileNameDisplay');
-            const currentMonthVal = document.getElementById('filterMonthSelect').value;
-            const sheetName = getSheetNameFromMonth(currentMonthVal);
-
-            fileNameDisplay.textContent = `Cargando datos desde Google Sheet (${sheetName})...`;
+            fileNameDisplay.textContent = 'Cargando datos desde Google Sheet (Hoja Data)...';
             fileNameDisplay.classList.remove('hidden');
 
-            const fetchUrl = `${GOOGLE_SCRIPT_URL}?sheet=${encodeURIComponent(sheetName)}`;
-
-            fetch(fetchUrl)
+            fetch(GOOGLE_SCRIPT_URL)
                 .then(response => {
                     if (!response.ok) throw new Error("Error en la respuesta del servidor");
                     return response.json();
                 })
                 .then(data => {
                     if (Array.isArray(data)) {
-                        fileNameDisplay.textContent = `Datos cargados de Sheet '${sheetName}' (${data.length} registros)`;
+                        fileNameDisplay.textContent = `Datos cargados desde Google Sheet (${data.length} registros)`;
                         loadDataset(data);
                     } else if (data && data.error) {
-                        fileNameDisplay.textContent = `Aviso: ${data.error}`;
-                        loadDataset([]);
+                        fileNameDisplay.textContent = `Error: ${data.error}`;
                     }
                 })
                 .catch(error => {
                     console.error("Error al cargar Google Sheet:", error);
-                    fileNameDisplay.textContent = `No se pudieron cargar los datos de la hoja '${sheetName}'`;
-                    loadDataset([]);
+                    fileNameDisplay.textContent = 'No se pudieron cargar los datos de Google Sheet';
                 });
         }
 
         function syncWithGoogleSheet(dataToUpload, fileName) {
             const fileNameDisplay = document.getElementById('fileNameDisplay');
-            const currentMonthVal = document.getElementById('filterMonthSelect').value;
-            const sheetName = getSheetNameFromMonth(currentMonthVal);
-
-            fileNameDisplay.textContent = `Enviando a Google Sheet (Hoja: '${sheetName}'). Se creará si no existe...`;
-
-            const payload = {
-                sheetName: sheetName,
-                data: dataToUpload
-            };
+            fileNameDisplay.textContent = `Enviando "${fileName}" a Google Sheet para reemplazar la hoja 'Data'...`;
 
             fetch(GOOGLE_SCRIPT_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'text/plain;charset=utf-8',
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(dataToUpload)
             })
             .then(res => res.json())
             .then(res => {
                 if (res.status === 'success') {
-                    fileNameDisplay.textContent = `✓ Guardado exitoso en Google Sheet ('${sheetName}') (${res.count} filas)`;
+                    fileNameDisplay.textContent = `✓ ${fileName} cargado y guardado en Google Sheet 'Data' (${res.count} filas)`;
                 } else {
-                    fileNameDisplay.textContent = `⚠️ Archivo cargado localmente, error en Sheet: ${res.message || 'Error del servidor'}`;
+                    fileNameDisplay.textContent = `⚠️ Aviso: Cargado localmente pero hubo un error al guardar en el Sheet: ${res.message || 'Error en el servidor'}`;
                 }
             })
             .catch(err => {
                 console.error("Error guardando en Google Sheet:", err);
-                fileNameDisplay.textContent = `⚠️ Archivo cargado localmente. Error de conexión con Google Sheet.`;
+                fileNameDisplay.textContent = `⚠️ Archivo cargado en la web, pero falló la conexión con Google Sheet.`;
             });
         }
 
@@ -467,21 +378,17 @@
 
             dropzone.addEventListener('dragover', (e) => { 
                 e.preventDefault(); 
-                dropzone.classList.add('border-brand-500', 'bg-brand-50/40'); 
+                dropzone.classList.add('border-[#FF5A0A]', 'bg-orange-50/40'); 
             });
             dropzone.addEventListener('dragleave', () => { 
-                dropzone.classList.remove('border-brand-500', 'bg-brand-50/40'); 
+                dropzone.classList.remove('border-[#FF5A0A]', 'bg-orange-50/40'); 
             });
             dropzone.addEventListener('drop', (e) => {
                 e.preventDefault();
-                dropzone.classList.remove('border-brand-500', 'bg-brand-50/40');
+                dropzone.classList.remove('border-[#FF5A0A]', 'bg-orange-50/40');
                 if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
                     processCSVFile(e.dataTransfer.files[0]);
                 }
-            });
-
-            document.getElementById('filterMonthSelect').addEventListener('change', () => {
-                fetchGoogleSheetData();
             });
 
             document.getElementById('btnReloadSheet').addEventListener('click', fetchGoogleSheetData);
@@ -492,11 +399,11 @@
             document.getElementById('filterDistrito').addEventListener('change', applyFilters);
             document.getElementById('btnClearFilters').addEventListener('click', resetFilters);
 
-            document.getElementById('tableSearchInput').addEventListener('input', () => {
-                renderRawTable();
+            document.getElementById('btnClearTechChart').addEventListener('click', () => {
+                selectedCuadrillaForChart = null;
+                renderChartFechas();
+                renderTableCuadrillas();
             });
-
-            document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
         }
 
         function handleFileSelect(e) {
@@ -541,7 +448,9 @@
 
         function loadDataset(data) {
             rawData = [];
-            
+            filteredData = [];
+            selectedCuadrillaForChart = null;
+
             if (Array.isArray(data) && data.length > 0) {
                 rawData = data.map(item => {
                     const newItem = { ...item };
@@ -563,39 +472,15 @@
                 });
             }
 
-            filterDataByMonth();
-        }
-
-        function filterDataByMonth() {
-            const selectedMonthStr = document.getElementById('filterMonthSelect').value; // Formato YYYY-MM
-            
-            if (!selectedMonthStr) {
-                monthFilteredData = [...rawData];
-            } else {
-                const [targetYear, targetMonth] = selectedMonthStr.split('-');
-                
-                monthFilteredData = rawData.filter(item => {
-                    if (!item.Fecha_Gestion || item.Fecha_Gestion === "Sin Fecha") return false;
-                    const d = parseDDMMYYYYToDate(item.Fecha_Gestion);
-                    if (isNaN(d.getTime())) return false;
-                    
-                    const itemYear = String(d.getFullYear());
-                    const itemMonth = String(d.getMonth() + 1).padStart(2, '0');
-                    
-                    return itemYear === targetYear && itemMonth === targetMonth;
-                });
-            }
-
-            document.getElementById('tableSearchInput').value = '';
             populateFilterDropdowns();
             applyFilters();
         }
 
         function populateFilterDropdowns() {
-            const fechas = [...new Set(monthFilteredData.map(d => d.Fecha_Gestion))].filter(Boolean).sort((a,b) => parseDDMMYYYYToDate(a) - parseDDMMYYYYToDate(b));
-            const estados = [...new Set(monthFilteredData.map(d => d.Estado))].filter(Boolean).sort();
-            const cuadrillas = [...new Set(monthFilteredData.map(d => d.Cuadrilla))].filter(Boolean).sort();
-            const distritos = [...new Set(monthFilteredData.map(d => d.Distrito))].filter(Boolean).sort();
+            const fechas = [...new Set(rawData.map(d => d.Fecha_Gestion))].filter(Boolean).sort((a,b) => parseDDMMYYYYToDate(a) - parseDDMMYYYYToDate(b));
+            const estados = [...new Set(rawData.map(d => d.Estado))].filter(Boolean).sort();
+            const cuadrillas = [...new Set(rawData.map(d => d.Cuadrilla))].filter(Boolean).sort();
+            const distritos = [...new Set(rawData.map(d => d.Distrito))].filter(Boolean).sort();
 
             fillSelect('filterDateStart', fechas);
             fillSelect('filterEstado', estados);
@@ -605,13 +490,17 @@
 
         function fillSelect(id, items) {
             const select = document.getElementById(id);
-            if (!select) return;
+            if (!select || !select.options) return;
             
+            const firstOption = select.options.length > 0 ? select.options[0] : null;
+            const defaultText = firstOption ? firstOption.textContent : 'Todos';
+            const defaultValue = firstOption ? firstOption.value : '';
+
             select.innerHTML = '';
             
             const defaultOpt = document.createElement('option');
-            defaultOpt.value = '';
-            defaultOpt.textContent = id === 'filterDateStart' ? 'Todas las Fechas del Mes' : 'Todos';
+            defaultOpt.value = defaultValue;
+            defaultOpt.textContent = defaultText;
             select.appendChild(defaultOpt);
 
             items.forEach(item => {
@@ -629,13 +518,17 @@
             const cuadrillaVal = document.getElementById('filterCuadrilla').value;
             const distritoVal = document.getElementById('filterDistrito').value;
 
-            filteredData = monthFilteredData.filter(d => {
+            filteredData = rawData.filter(d => {
                 const matchDate = !dateVal || d.Fecha_Gestion === dateVal;
                 const matchEstado = !estadoVal || d.Estado === estadoVal;
                 const matchCuadrilla = !cuadrillaVal || d.Cuadrilla === cuadrillaVal;
                 const matchDistrito = !distritoVal || d.Distrito === distritoVal;
                 return matchDate && matchEstado && matchCuadrilla && matchDistrito;
             });
+
+            if (selectedCuadrillaForChart && !filteredData.some(d => d.Cuadrilla === selectedCuadrillaForChart)) {
+                selectedCuadrillaForChart = null;
+            }
 
             updateDashboard();
         }
@@ -645,7 +538,7 @@
             document.getElementById('filterEstado').value = '';
             document.getElementById('filterCuadrilla').value = '';
             document.getElementById('filterDistrito').value = '';
-            document.getElementById('tableSearchInput').value = '';
+            selectedCuadrillaForChart = null;
             applyFilters();
         }
 
@@ -655,7 +548,6 @@
             renderChartEstados();
             renderChartCuadrillas();
             renderTableCuadrillas();
-            renderRawTable();
         }
 
         function updateKPIs() {
@@ -672,31 +564,63 @@
                 }
             });
             
-            let topDist = "-";
-            let topDistCount = 0;
-            Object.entries(distMap).forEach(([dist, count]) => {
-                if (count > topDistCount) {
-                    topDistCount = count;
-                    topDist = dist;
-                }
-            });
+            const top3Distritos = Object.entries(distMap)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
 
             document.getElementById('kpiTotal').textContent = total.toLocaleString();
             document.getElementById('kpiFinalizadas').textContent = finalizadas.toLocaleString();
             document.getElementById('kpiRate').textContent = `${rate}% Tasa de Efectividad`;
             document.getElementById('kpiCuadrillas').textContent = cuadrillasUnicas;
-            document.getElementById('kpiTopDistrito').textContent = topDist;
-            document.getElementById('kpiTopDistritoCount').textContent = `${topDistCount} gestiones`;
+
+            const topListEl = document.getElementById('kpiTopDistritosList');
+            if (top3Distritos.length === 0) {
+                topListEl.innerHTML = `<div class="text-slate-400">Sin datos de distrito</div>`;
+            } else {
+                topListEl.innerHTML = top3Distritos.map(([dist, count], idx) => {
+                    const isFirst = idx === 0;
+                    const nameClass = isFirst ? 'font-bold text-[#FF5A0A]' : 'font-semibold text-slate-700';
+                    const badgeClass = isFirst ? 'bg-orange-100 text-[#FF5A0A] font-bold' : 'bg-slate-100 text-slate-600 font-medium';
+                    return `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="truncate ${nameClass}" title="${dist}">${idx + 1}. ${dist}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] shrink-0 ${badgeClass}">${count}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
         function renderChartFechas() {
+            const badge = document.getElementById('selectedTechBadge');
+            const badgeName = document.getElementById('selectedTechName');
+
+            let sourceData = filteredData;
+            if (selectedCuadrillaForChart) {
+                sourceData = filteredData.filter(d => d.Cuadrilla === selectedCuadrillaForChart);
+                badgeName.textContent = selectedCuadrillaForChart;
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+            }
+
             const dateMap = {};
-            filteredData.forEach(d => {
-                dateMap[d.Fecha_Gestion] = (dateMap[d.Fecha_Gestion] || 0) + 1;
+            const finalizadasMap = {};
+
+            sourceData.forEach(d => {
+                const fecha = d.Fecha_Gestion;
+                dateMap[fecha] = (dateMap[fecha] || 0) + 1;
+                if (!finalizadasMap[fecha]) finalizadasMap[fecha] = 0;
+                if (String(d.Estado).toLowerCase() === 'finalizado') {
+                    finalizadasMap[fecha] += 1;
+                }
             });
 
             const labels = Object.keys(dateMap).sort((a,b) => parseDDMMYYYYToDate(a) - parseDDMMYYYYToDate(b));
-            const values = labels.map(l => dateMap[l]);
+            const totalValues = labels.map(l => dateMap[l]);
+            const finalizadasValues = labels.map(l => finalizadasMap[l] || 0);
 
             const ctx = document.getElementById('chartFechas').getContext('2d');
             if (chartFechasInstance) chartFechasInstance.destroy();
@@ -705,27 +629,72 @@
                 type: 'bar',
                 data: {
                     labels: labels,
-                    datasets: [{
-                        label: 'Gestiones por Día',
-                        data: values,
-                        backgroundColor: 'rgba(255, 90, 10, 0.85)',
-                        borderColor: '#FF5A0A',
-                        borderWidth: 1,
-                        borderRadius: 6
-                    }]
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Finalizados',
+                            data: finalizadasValues,
+                            borderColor: '#10b981',
+                            backgroundColor: '#10b981',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#10b981',
+                            pointBorderWidth: 2.5,
+                            pointRadius: 4.5,
+                            pointHoverRadius: 6,
+                            tension: 0.25,
+                            fill: false,
+                            order: 1,
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'bottom',
+                                offset: 4,
+                                color: '#047857',
+                                backgroundColor: 'rgba(236, 253, 245, 0.92)',
+                                borderRadius: 4,
+                                padding: { top: 2, bottom: 2, left: 4, right: 4 },
+                                font: { weight: 'bold', size: 10 },
+                                formatter: (val) => val
+                            }
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Total Gestiones',
+                            data: totalValues,
+                            backgroundColor: 'rgba(255, 90, 10, 0.85)',
+                            borderColor: '#FF5A0A',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            order: 2,
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                color: '#1e293b',
+                                font: { weight: 'bold', size: 11 },
+                                formatter: (val) => val
+                            }
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 25 } },
+                    layout: { padding: { top: 28 } },
                     plugins: {
-                        legend: { display: false },
-                        datalabels: {
-                            anchor: 'end',
-                            align: 'top',
-                            color: '#1e293b',
-                            font: { weight: 'bold', size: 11 },
-                            formatter: (val) => val
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                color: '#475569',
+                                font: { size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
                         }
                     },
                     scales: {
@@ -755,7 +724,7 @@
                     datasets: [{
                         data: values,
                         backgroundColor: [
-                            '#10b981', '#FF5A0A', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b'
+                            '#10b981', '#FF5A0A', '#ef4444', '#3b82f6', '#8b5cf6', '#64748b'
                         ],
                         borderWidth: 2,
                         borderColor: '#ffffff'
@@ -805,8 +774,8 @@
                     datasets: [{
                         label: 'Operaciones Finalizadas',
                         data: values,
-                        backgroundColor: 'rgba(255, 90, 10, 0.85)',
-                        borderColor: '#FF5A0A',
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        borderColor: '#10b981',
                         borderWidth: 1,
                         borderRadius: 6
                     }]
@@ -820,7 +789,7 @@
                         datalabels: {
                             anchor: 'end',
                             align: 'top',
-                            color: '#FF5A0A',
+                            color: '#047857',
                             font: { weight: 'bold', size: 11 },
                             formatter: (val) => val
                         }
@@ -841,6 +810,16 @@
                     }
                 }
             });
+        }
+
+        function toggleCuadrillaChartFilter(cuadrillaName) {
+            if (selectedCuadrillaForChart === cuadrillaName) {
+                selectedCuadrillaForChart = null;
+            } else {
+                selectedCuadrillaForChart = cuadrillaName;
+            }
+            renderChartFechas();
+            renderTableCuadrillas();
         }
 
         function renderTableCuadrillas() {
@@ -871,121 +850,29 @@
             sortedCuadrillas.forEach(c => {
                 const item = stats[c];
                 const pct = item.total > 0 ? ((item.finalizadas / item.total) * 100).toFixed(1) : '0';
+                const isSelected = selectedCuadrillaForChart === c;
 
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.className = isSelected
+                    ? "bg-orange-50/90 ring-1 ring-inset ring-[#FF5A0A]/40 cursor-pointer transition-colors"
+                    : "hover:bg-orange-50/40 cursor-pointer transition-colors";
+                tr.title = isSelected ? "Clic para mostrar todos los técnicos" : `Clic para ver Gestiones por Fecha de ${c}`;
+                tr.addEventListener('click', () => toggleCuadrillaChartFilter(c));
+
                 tr.innerHTML = `
-                    <td class="p-2.5 font-semibold text-slate-800 whitespace-nowrap" title="${c}">${c}</td>
-                    <td class="p-2.5 text-center text-slate-700">${item.total}</td>
-                    <td class="p-2.5 text-center font-bold text-emerald-600">${item.finalizadas}</td>
-                    <td class="p-2.5 text-center text-amber-600">${item.otras}</td>
-                    <td class="p-2.5 text-right font-semibold text-brand-600">${pct}%</td>
+                    <td class="px-2.5 py-2.5 font-semibold ${isSelected ? 'text-[#FF5A0A]' : 'text-slate-800'} break-words leading-snug">
+                        <div class="flex items-center gap-1.5">
+                            ${isSelected ? '<span class="w-2 h-2 rounded-full bg-[#FF5A0A] shrink-0"></span>' : ''}
+                            <span>${c}</span>
+                        </div>
+                    </td>
+                    <td class="px-1.5 py-2.5 text-center text-slate-700">${item.total}</td>
+                    <td class="px-1.5 py-2.5 text-center font-bold text-emerald-600">${item.finalizadas}</td>
+                    <td class="px-1.5 py-2.5 text-center text-amber-600">${item.otras}</td>
+                    <td class="px-2 py-2.5 text-right font-semibold text-[#FF5A0A]">${pct}%</td>
                 `;
                 tbody.appendChild(tr);
             });
-        }
-
-        function getSearchedData() {
-            const term = document.getElementById('tableSearchInput').value.toLowerCase();
-            if (!term) return filteredData;
-            return filteredData.filter(d => 
-                Object.values(d).some(val => String(val).toLowerCase().includes(term))
-            );
-        }
-
-        function renderRawTable() {
-            const dataToDisplay = getSearchedData();
-            const total = dataToDisplay.length;
-
-            const tableHeaderRow = document.getElementById('tableHeaderRow');
-            const tbody = document.getElementById('rawTableBody');
-            
-            tbody.innerHTML = '';
-            tableHeaderRow.innerHTML = '';
-
-            if (dataToDisplay.length === 0) {
-                tableHeaderRow.innerHTML = `<th class="p-3 text-slate-500">Sin datos</th>`;
-                tbody.innerHTML = `<tr><td class="p-6 text-center text-slate-400">No hay registros cargados o no coinciden con la búsqueda</td></tr>`;
-                document.getElementById('recordCounter').textContent = `Total: 0 registros cargados`;
-                return;
-            }
-
-            const sampleItem = dataToDisplay[0];
-            const columns = Object.keys(sampleItem).filter(key => key !== 'RawFecha');
-
-            columns.forEach(col => {
-                const th = document.createElement('th');
-                th.className = "p-3 whitespace-nowrap bg-slate-100 text-slate-700 font-semibold text-xs border-b border-slate-200 select-none sticky top-0 z-10";
-                
-                let displayName = col;
-                if (col === 'Fecha_Gestion') displayName = 'Fecha Gestión (DD/MM/AAAA)';
-                
-                th.textContent = displayName;
-                tableHeaderRow.appendChild(th);
-            });
-
-            dataToDisplay.forEach(row => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100 text-xs";
-                
-                columns.forEach(col => {
-                    const td = document.createElement('td');
-                    td.className = "p-3 whitespace-nowrap text-slate-700";
-
-                    const val = row[col] !== undefined && row[col] !== null ? row[col] : '-';
-
-                    if (col === 'Estado') {
-                        let estadoColor = "bg-slate-100 text-slate-700 border-slate-200";
-                        const estLower = String(val).toLowerCase();
-                        if (estLower === 'finalizado') estadoColor = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                        else if (estLower.includes('reprograma')) estadoColor = "bg-amber-50 text-amber-700 border-amber-200";
-                        else if (estLower.includes('cancela')) estadoColor = "bg-rose-50 text-rose-700 border-rose-200";
-
-                        td.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${estadoColor}">${val}</span>`;
-                    } else if (col === 'Fecha_Gestion') {
-                        td.className = "p-3 whitespace-nowrap font-mono text-brand-600 font-medium";
-                        td.textContent = val;
-                    } else if (col === 'Cuadrilla') {
-                        td.className = "p-3 whitespace-nowrap font-medium text-slate-900";
-                        td.textContent = val;
-                    } else if (col === 'Comentario') {
-                        td.className = "p-3 text-slate-500 min-w-[200px] max-w-xs truncate";
-                        td.title = val;
-                        td.textContent = val;
-                    } else {
-                        td.textContent = val;
-                    }
-                    tr.appendChild(td);
-                });
-
-                tbody.appendChild(tr);
-            });
-
-            document.getElementById('recordCounter').textContent = `Total: ${total.toLocaleString()} registros cargados`;
-        }
-
-        function exportToCSV() {
-            const dataToExport = getSearchedData().map(d => {
-                const exportItem = { ...d };
-                delete exportItem.RawFecha;
-                return exportItem;
-            });
-
-            if (dataToExport.length === 0) {
-                alert("No hay datos para exportar");
-                return;
-            }
-
-            const selectedMonthStr = document.getElementById('filterMonthSelect').value;
-            const csv = Papa.unparse(dataToExport);
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.setAttribute('href', url);
-            link.setAttribute('download', `Informe_Gestion_${selectedMonthStr || 'General'}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
         }
     </script>
 </body>
