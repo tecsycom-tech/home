@@ -43,7 +43,14 @@
                 </div>
             </div>
 
-            <div class="flex items-center space-x-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Selector de Periodo / Hoja Mensual -->
+                <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1">
+                    <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-[#FF5A0A]"></i>
+                    <label for="sheetMonthSelector" class="text-[11px] font-medium text-slate-600">Hoja:</label>
+                    <input type="month" id="sheetMonthSelector" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer">
+                </div>
+
                 <button id="btnReloadSheet" class="px-3.5 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600"></i>
                     <span>Sincronizar Google Sheet</span>
@@ -270,6 +277,30 @@
         let chartEstadosInstance = null;
         let chartCuadrillasInstance = null;
 
+        // Obtiene el nombre de la hoja mensual en formato Data_MM_YYYY (ej. Data_12_2026)
+        function getTargetSheetName() {
+            const monthInput = document.getElementById('sheetMonthSelector');
+            if (monthInput && monthInput.value) {
+                const [year, month] = monthInput.value.split('-');
+                return `Data_${month}_${year}`;
+            }
+            const now = new Date();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+            return `Data_${month}_${year}`;
+        }
+
+        // Inicializa el selector de mes en el mes y año en curso
+        function initMonthSelector() {
+            const monthInput = document.getElementById('sheetMonthSelector');
+            if (monthInput) {
+                const now = new Date();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const year = now.getFullYear();
+                monthInput.value = `${year}-${month}`;
+            }
+        }
+
         function formatDateToDDMMYYYY(val) {
             if (!val || val === "Sin Fecha") return "Sin Fecha";
             const strVal = String(val).trim();
@@ -308,49 +339,60 @@
 
         window.onload = function() {
             lucide.createIcons();
+            initMonthSelector();
             setupEventListeners();
             fetchGoogleSheetData();
         };
 
         function fetchGoogleSheetData() {
+            const targetSheet = getTargetSheetName();
             const fileNameDisplay = document.getElementById('fileNameDisplay');
-            fileNameDisplay.textContent = 'Cargando datos desde Google Sheet (Hoja Data)...';
+            fileNameDisplay.textContent = `Cargando datos desde Google Sheet (Hoja ${targetSheet})...`;
             fileNameDisplay.classList.remove('hidden');
 
-            fetch(GOOGLE_SCRIPT_URL)
+            const fetchUrl = `${GOOGLE_SCRIPT_URL}?sheet=${encodeURIComponent(targetSheet)}`;
+
+            fetch(fetchUrl)
                 .then(response => {
                     if (!response.ok) throw new Error("Error en la respuesta del servidor");
                     return response.json();
                 })
                 .then(data => {
                     if (Array.isArray(data)) {
-                        fileNameDisplay.textContent = `Datos cargados desde Google Sheet (${data.length} registros)`;
+                        fileNameDisplay.textContent = `Datos cargados desde "${targetSheet}" (${data.length} registros)`;
                         loadDataset(data);
                     } else if (data && data.error) {
-                        fileNameDisplay.textContent = `Error: ${data.error}`;
+                        fileNameDisplay.textContent = `Aviso: ${data.error} Puedes subir un CSV para crearla.`;
+                        loadDataset([]);
                     }
                 })
                 .catch(error => {
                     console.error("Error al cargar Google Sheet:", error);
-                    fileNameDisplay.textContent = 'No se pudieron cargar los datos de Google Sheet';
+                    fileNameDisplay.textContent = `No se pudieron cargar los datos de ${targetSheet}`;
                 });
         }
 
         function syncWithGoogleSheet(dataToUpload, fileName) {
+            const targetSheet = getTargetSheetName();
             const fileNameDisplay = document.getElementById('fileNameDisplay');
-            fileNameDisplay.textContent = `Enviando "${fileName}" a Google Sheet para reemplazar la hoja 'Data'...`;
+            fileNameDisplay.textContent = `Enviando "${fileName}" a Google Sheet en la hoja '${targetSheet}'...`;
+
+            const payload = {
+                sheetName: targetSheet,
+                data: dataToUpload
+            };
 
             fetch(GOOGLE_SCRIPT_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'text/plain;charset=utf-8',
                 },
-                body: JSON.stringify(dataToUpload)
+                body: JSON.stringify(payload)
             })
             .then(res => res.json())
             .then(res => {
                 if (res.status === 'success') {
-                    fileNameDisplay.textContent = `✓ ${fileName} cargado y guardado en Google Sheet 'Data' (${res.count} filas)`;
+                    fileNameDisplay.textContent = `✓ ${fileName} cargado y guardado en Google Sheet '${targetSheet}' (${res.count} filas)`;
                 } else {
                     fileNameDisplay.textContent = `⚠️ Aviso: Cargado localmente pero hubo un error al guardar en el Sheet: ${res.message || 'Error en el servidor'}`;
                 }
@@ -371,10 +413,15 @@
             const csvFileInput = document.getElementById('csvFileInput');
             const btnSelectFileHeader = document.getElementById('btnSelectFileHeader');
             const dropzone = document.getElementById('dropzone');
+            const sheetMonthSelector = document.getElementById('sheetMonthSelector');
 
             csvFileInput.addEventListener('change', handleFileSelect);
             btnSelectFileHeader.addEventListener('click', triggerFileInput);
             dropzone.addEventListener('click', triggerFileInput);
+
+            if (sheetMonthSelector) {
+                sheetMonthSelector.addEventListener('change', fetchGoogleSheetData);
+            }
 
             dropzone.addEventListener('dragover', (e) => { 
                 e.preventDefault(); 
