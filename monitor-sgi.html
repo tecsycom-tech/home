@@ -5449,5 +5449,108 @@
       }, 3600);
     }
   </script>
+<!-- ===== Alerta sonora y de voz: órdenes en dilación (rojo) ===== -->
+<button type="button" id="btnSonidoAlerta" style="position:fixed;right:16px;bottom:16px;z-index:40;padding:10px 16px;border-radius:999px;border:2px solid #fff;font-weight:800;font-size:13px;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)"></button>
+<script>
+(function () {
+  const btn = document.getElementById('btnSonidoAlerta');
+  const KEY = 'sgiSonidoAlerta';
+  const avisadas = new Set();
+  const cola = [];
+  let activo = true, listo = false, hablando = false, ctx = null;
+  try { activo = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
+
+  function pintar() {
+    btn.textContent = !activo ? '🔇 Sonido apagado' : listo ? '🔊 Sonido de alerta activo' : '🔈 Clic para activar sonido';
+    btn.style.background = !activo ? '#64748b' : listo ? '#059669' : '#e11d48';
+  }
+
+  // Los navegadores solo permiten audio después de un clic del usuario
+  function desbloquear() {
+    if (listo) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { ctx = ctx || new AC(); ctx.resume(); }
+    if (window.speechSynthesis) window.speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+    listo = true;
+    pintar();
+    revisar();
+  }
+
+  function sirena() {
+    if (!ctx) return;
+    [0, 0.25, 0.5].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(880, ctx.currentTime + t);
+      o.frequency.setValueAtTime(1320, ctx.currentTime + t + 0.1);
+      g.gain.value = 0.15;
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + 0.2);
+    });
+  }
+
+  // Prefiere voces naturales y de español latino
+  function mejorVoz() {
+    const puntos = v => (/natural|neural/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 4 : 0) +
+      (/es[-_](PE|US|MX|419|CO)/i.test(v.lang) ? 2 : 0);
+    return window.speechSynthesis.getVoices()
+      .filter(v => /^es/i.test(v.lang))
+      .sort((a, b) => puntos(b) - puntos(a))[0];
+  }
+  if (window.speechSynthesis) window.speechSynthesis.getVoices();
+
+  function enRojo(r) { return !r._missingInMegalogic && calculateDilacion(r).isAlert; }
+  function clave(r) { return String(r['Nº'] || '').trim() + '|' + (Number(r._prorrogaHastaTs) || 0); }
+
+  function siguiente() {
+    if (hablando || !activo || !listo) return;
+    const k = cola.shift();
+    if (!k) return;
+    const rec = masterRecords.find(r => clave(r) === k);
+    if (!rec || !enRojo(rec)) return siguiente();
+    hablando = true;
+    sirena();
+    setTimeout(() => {
+      if (!activo || !window.speechSynthesis) { hablando = false; return; }
+      const nombre = String(rec['Cliente'] || '').replace(/[.,;:()\-_\/]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() || 'sin nombre';
+      const u = new SpeechSynthesisUtterance('Se alerta orden en dilación del cliente ' + nombre);
+      u.lang = 'es-PE';
+      const voz = mejorVoz();
+      if (voz) { u.voice = voz; u.lang = voz.lang; }
+      u.rate = 1.05;
+      let fin = false;
+      const terminar = () => { if (fin) return; fin = true; hablando = false; setTimeout(siguiente, 250); };
+      u.onend = u.onerror = terminar;
+      setTimeout(terminar, 15000);
+      window.speechSynthesis.speak(u);
+    }, 700);
+  }
+
+  function revisar() {
+    if (!activo || !listo || !masterRecords.length) return;
+    const rojas = new Set();
+    masterRecords.forEach(r => { if (enRojo(r)) rojas.add(clave(r)); });
+    // Si una orden deja de estar en rojo, podrá volver a avisar
+    avisadas.forEach(k => { if (!rojas.has(k)) avisadas.delete(k); });
+    rojas.forEach(k => { if (!avisadas.has(k)) { avisadas.add(k); cola.push(k); } });
+    siguiente();
+  }
+
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (activo && !listo) return desbloquear();
+    activo = !activo;
+    try { localStorage.setItem(KEY, activo ? 'on' : 'off'); } catch (err) {}
+    if (activo) { listo = false; desbloquear(); }
+    else { cola.length = 0; avisadas.clear(); hablando = false; if (window.speechSynthesis) window.speechSynthesis.cancel(); }
+    pintar();
+  });
+  document.addEventListener('click', () => { if (activo) desbloquear(); });
+
+  pintar();
+  setInterval(revisar, 1000);
+})();
+</script>
 </body>
 </html>
