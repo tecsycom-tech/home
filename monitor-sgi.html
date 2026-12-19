@@ -813,15 +813,20 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 uppercase focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 outline-none cursor-pointer"
           >
             <option value="COORDINADO">COORDINADO</option>
-            <option value="REPROGRAMA">REPROGRAMA</option>
-            <option value="CLIENTE DESISTE">CLIENTE DESISTE</option>
+            <option value="FINALIZADO">FINALIZADO</option>
+            <option value="CANCELADO">CANCELADO</option>
             <option value="AUSENTE">AUSENTE</option>
-            <option value="NO CONTESTA">NO CONTESTA</option>
-            <option value="SIN COBERTURA">SIN COBERTURA</option>
-            <option value="DUPLICADA">DUPLICADA</option>
-            <option value="DATOS ERRONEOS">DATOS ERRONEOS</option>
+            <option value="REPROGRAMA">REPROGRAMA</option>
+            <option value="TRANSFERIR">TRANSFERIR</option>
             <option value="ZONA PELIGROSA">ZONA PELIGROSA</option>
-            <option value="OTRO ESTADO">OTRO ESTADO</option>
+            <option value="PROGRAMADO">PROGRAMADO</option>
+            <option value="PLANTA">PLANTA</option>
+            <option value="DUPLICADO">DUPLICADO</option>
+            <option value="REITERATIVO">REITERATIVO</option>
+            <option value="RESCATE">RESCATE</option>
+            <option value="SIN FACILIDADES TÉCNICAS">SIN FACILIDADES TÉCNICAS</option>
+            <option value="REGESTION">REGESTION</option>
+            <option value="NOTA">NOTA</option>
           </select>
         </div>
 
@@ -1217,7 +1222,7 @@
         const orderId = String(row['Nº'] || row['ORDEN'] || '').trim();
         const savedEstado = String(row['ESTADO_GUARDADO'] || row['Estado'] || '').toUpperCase().trim();
         const savedDay = String(row['FECHA_GUARDADO_DIA'] || '').trim();
-        if (orderId && savedEstado && savedDay === today) {
+        if (orderId && savedEstado && savedEstado !== 'NOTA' && savedDay === today) {
           latestByOrderToday.set(orderId, {
             estado: savedEstado,
             savedDay,
@@ -1999,6 +2004,9 @@
         if (isCoordinado) {
           targetBadge.textContent = 'Actualiza en línea en hoja DATA (no envía a REPROGRAMA/CANCELADOS)';
           targetBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-800';
+        } else if (selected === 'NOTA') {
+          targetBadge.textContent = 'NOTA: guarda el comentario en CANCELADOS (icono rojo) y NO cambia el estado';
+          targetBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800';
         } else {
           targetBadge.textContent = 'Guarda en DATA + CANCELADOS + REGISTROS_COMPLETOS';
           targetBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800';
@@ -2011,6 +2019,15 @@
       } else {
         customContainer.classList.add('hidden');
         customInput.required = false;
+      }
+
+      // NOTA: el comentario es obligatorio y arranca vacío (no arrastra la observación previa)
+      const obsEl = document.getElementById('actObservaciones');
+      if (obsEl) {
+        obsEl.required = (selected === 'NOTA');
+        if (selected === 'NOTA' && activeActionRecord && obsEl.value === (activeActionRecord._virtualObservaciones || '')) {
+          obsEl.value = '';
+        }
       }
     }
 
@@ -2053,6 +2070,68 @@
       const observacionesUpper = document.getElementById('actObservaciones').value.toUpperCase().trim();
       const fechaHoraGuardado = formatPeruDateTimeNow();
       const fechaGuardadoDia = getTodayDdMmYyyy();
+
+      if (finalEstado === 'NOTA') {
+        if (!observacionesUpper) {
+          showToast('Escribe el comentario de la NOTA.', 'warning');
+          return;
+        }
+        const ordenN = String(activeActionRecord['Nº'] || '').trim();
+        const codigoN = String(activeActionRecord['Cod Seguimiento Cliente'] || '').trim();
+        const dniN = normalizeExactDni(activeActionRecord['Número Documento']);
+        const fullNota = {};
+        EXPECTED_HEADERS.forEach(h => { fullNota[h] = String(activeActionRecord[h] || ''); });
+        fullNota['ESTADO_GUARDADO'] = 'NOTA';
+        fullNota['OBSERVACIONES'] = observacionesUpper;
+
+        const btnNota = document.getElementById('btnSaveActionStatus');
+        const prevNotaHtml = btnNota.innerHTML;
+        btnNota.disabled = true;
+        btnNota.innerHTML = 'Guardando...';
+        try {
+          const respN = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              orden: ordenN, codigo: codigoN, dni: dniN,
+              estado: 'NOTA', targetSheet: 'CANCELADOS',
+              fechaReprograma: '', tramo: '',
+              observaciones: observacionesUpper,
+              fechaHoraGuardado: fechaHoraGuardado,
+              fechaGuardadoDia: fechaGuardadoDia,
+              FECHA_VISITA: '', TURNO: '', FEC_REGISTRO: '',
+              fechaVisita: '', turno: '', fecRegistro: '',
+              skipFullRecord: true,
+              fullRecord: fullNota
+            })
+          });
+          const resN = await respN.json();
+          if (!resN || !resN.ok) {
+            throw new Error((resN && resN.error) || 'No se pudo confirmar el guardado en Google Sheets');
+          }
+          bitacoraCanceladosList.push({
+            'ORDEN': ordenN,
+            'CODIGO': codigoN,
+            'DNI': dniN,
+            'ESTADO': 'NOTA',
+            'OBSERVACIONES': observacionesUpper,
+            'FECHA Y HORA GUARDADO': fechaHoraGuardado
+          });
+          // El estado de la orden NO cambia: se vuelve a enviar la base tal cual
+          await pushMasterRecordsToDataSheet(false);
+          closeActionStatusModal();
+          refreshAllUI();
+          showToast('NOTA guardada. El estado de la orden no cambió.', 'success');
+        } catch (err) {
+          console.error('Error guardando NOTA:', err);
+          showToast('Error al guardar la NOTA: ' + err.message, 'error');
+        } finally {
+          btnNota.disabled = false;
+          btnNota.innerHTML = prevNotaHtml;
+          lucide.createIcons();
+        }
+        return;
+      }
 
       if (finalEstado === 'COORDINADO') {
         const liveRec = getLiveActionRecord();
@@ -2365,6 +2444,9 @@
       const i = h.indexOf('País / Empresa');
       if (i === -1) return EXPECTED_HEADERS.slice();
       h.splice(i, 0, 'Tipo Trabajo', 'Cliente');
+      // Columna visual de numeración de atención por técnico, justo antes de Cuadrilla
+      const iCuad = h.indexOf('Cuadrilla');
+      if (iCuad !== -1) h.splice(iCuad, 0, '#ATENCION');
       return h;
     }
 
@@ -2402,6 +2484,9 @@
 
         if (idx === 0) {
           return `<th class="py-2.5 px-3.5 whitespace-nowrap sticky left-[116px] z-30 bg-slate-100 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] text-slate-800">${escapeHtml(displayLabel)}</th>`;
+        }
+        if (header === '#ATENCION') {
+          return `<th class="py-2.5 px-3.5 whitespace-nowrap text-center text-slate-800" title="Número de atención por técnico (1, 2, 3...). En naranja: el último registro atendido de la cuadrilla">#</th>`;
         }
         if (header === 'Estado') {
           return `
@@ -3152,6 +3237,14 @@
       return EXPECTED_HEADERS.find(h => h.toLowerCase() === clean) || null;
     }
 
+    function normalizeForCompare(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/^'+/, '')
+        .replace(/[\s\u00a0]+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
     async function processPastedData() {
       const textarea = document.getElementById('pasteInput');
       const raw = textarea.value;
@@ -3240,8 +3333,9 @@
 
           for (const header of EXPECTED_HEADERS) {
             if (header === 'Nº') continue;
-            const oldVal = String(existingRec[header] || '').trim();
-            const newVal = String(rec[header] || '').trim();
+            // Comparación tolerante: ignora apóstrofes iniciales, espacios/saltos de línea repetidos y mayúsculas
+            const oldVal = normalizeForCompare(existingRec[header]);
+            const newVal = normalizeForCompare(rec[header]);
 
             if (oldVal !== newVal) {
               existingRec[header] = rec[header] || '';
@@ -3289,6 +3383,10 @@
         }
       }
 
+      if (updatedRecordsInfo.length > 0) {
+        console.table(updatedRecordsInfo.map(u => ({ Nº: u.id, columnas: u.changedFields.join(', '), de: u.from, a: u.to })));
+      }
+
       pendingNewRecords = newOnes;
       pendingOmitted = existingOnes;
       lastUpdatedStatuses = updatedRecordsInfo;
@@ -3305,6 +3403,21 @@
           `Se actualizaron en línea ${updatedRecordsInfo.length} registro${updatedRecordsInfo.length === 1 ? '' : 's'} existente${updatedRecordsInfo.length === 1 ? '' : 's'} en la hoja DATA.`,
           'info'
         );
+      }
+
+      // El recuadro de comparación solo se muestra cuando hay registros NUEVOS para agregar.
+      // Las actualizaciones de existentes ya se aplican en la tabla y avisan con el mensaje en línea,
+      // y los registros que ya no figuran en Megalogic abren su propia ventana de alerta.
+      if (newOnes.length === 0) {
+        document.getElementById('comparisonSection').classList.add('hidden');
+        lucide.createIcons();
+        if (updatedRecordsInfo.length === 0 && missingNow.length === 0) {
+          showToast('Sin cambios: todos los registros pegados ya existían.', 'info');
+        }
+        if (missingNow.length > 0) {
+          openMissingMegalogicModal(missingNow);
+        }
+        return;
       }
 
       renderComparisonPanel();
@@ -3837,6 +3950,7 @@
         return true;
       });
 
+      const atencionSeqMap = buildAtencionSeqMap();
       const enriched = filtered.map((rec, originalIdx) => ({
         rec,
         dil: calculateDilacion(rec),
@@ -3851,6 +3965,17 @@
             if (!ca) return 1;
             if (!cb) return -1;
             return ca.localeCompare(cb, 'es', { numeric: true, sensitivity: 'base' });
+          }
+          // Dentro de la cuadrilla: primero por número de atención (1, 2, 3...); las sin número van después
+          const sa = atencionSeqMap.get(String(a.rec['Nº'] || '').trim());
+          const sb = atencionSeqMap.get(String(b.rec['Nº'] || '').trim());
+          if (sa && sb) {
+            if (sa.ts !== sb.ts) return sa.ts - sb.ts;
+            if (sa.n !== sb.n) return sa.n - sb.n;
+          } else if (sa) {
+            return -1;
+          } else if (sb) {
+            return 1;
           }
           const ta = parseFechaSolicitudTurno(a.rec['Fecha Solicitud']).ts;
           const tb = parseFechaSolicitudTurno(b.rec['Fecha Solicitud']).ts;
@@ -3900,7 +4025,7 @@
       if (enriched.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="${EXPECTED_HEADERS.length + 3}" class="py-10 text-center text-slate-500 text-sm">
+            <td colspan="${EXPECTED_HEADERS.length + 4}" class="py-10 text-center text-slate-500 text-sm">
               No se encontraron órdenes que coincidan con los filtros aplicados.
             </td>
           </tr>
@@ -3947,17 +4072,36 @@
         const cellsHtml = getDisplayHeaders().map((header, idx) => {
           const val = rec[header] || '';
 
+          if (header === '#ATENCION') {
+            const seqA = atencionSeqMap.get(String(rec['Nº'] || '').trim());
+            const seqAHtml = seqA
+              ? `<span class="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-extrabold border ${seqA.isLast ? 'bg-brand-500 text-white border-brand-700 ring-2 ring-brand-200' : 'bg-slate-100 text-slate-700 border-slate-300'}" title="Atención N° ${seqA.n} de ${seqA.total} de esta cuadrilla (${escapeHtml(seqA.fecha)})${seqA.isLast ? ' • ÚLTIMO registro atendido' : ''}">${seqA.n}</span>`
+              : '<span class="text-slate-300">-</span>';
+            return `<td class="py-1.5 px-3.5 whitespace-nowrap text-center">${seqAHtml}</td>`;
+          }
+
           if (idx === 0) {
             const wasUpdated = Boolean(rec._updatedAt && Array.isArray(rec._changedFields) && rec._changedFields.length > 0);
             const hasObs = Boolean(rec._virtualObservaciones);
+            const notasOrden = getNotasDeOrden(rec['Nº']);
+            let notaHtml = '';
+            if (notasOrden.length > 0) {
+              const lastNota = notasOrden[notasOrden.length - 1];
+              const notaTitle = `NOTA (${lastNota['FECHA Y HORA GUARDADO'] || ''}): ${lastNota['OBSERVACIONES'] || ''}`;
+              const notaDni = normalizeExactDni(rec['Número Documento']);
+              const notaInner = `<i data-lucide="sticky-note" class="w-3 h-3"></i>NOTA${notasOrden.length > 1 ? ' ' + notasOrden.length : ''}`;
+              notaHtml = notaDni
+                ? `<button type="button" onclick="event.stopPropagation(); openBitacoraModal('${escapeHtml(notaDni)}')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white hover:bg-rose-700 shadow-2xs cursor-pointer" title="${escapeHtml(notaTitle)}">${notaInner}</button>`
+                : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white shadow-2xs" title="${escapeHtml(notaTitle)}">${notaInner}</span>`;
+            }
             return `
               <td class="py-1.5 px-3.5 whitespace-nowrap sticky left-[116px] z-10 ${stickyBg} group-hover:bg-slate-100/90 border-r ${isMissing || isTimeAlert ? 'border-rose-300' : 'border-slate-200'} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                 <div class="flex items-center gap-1.5">
                   <span class="font-bold ${isMissing || isTimeAlert ? 'text-rose-800' : 'text-slate-900'}">${escapeHtml(val)}</span>
+                  ${notaHtml}
                   ${hasObs ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-brand-100 text-brand-700 border border-brand-300" title="OBS: ${escapeHtml(rec._virtualObservaciones)}">OBS</span>` : ''}
                   ${isMissing ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white animate-pulse" title="Alerta: este registro ya no figura en el sistema Megalogic (detectado ${escapeHtml(rec._missingDetectedAt || '')})">OT NO FIGURA</span>` : ''}
                   ${isRecent && !isMissing ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200">NUEVO</span>` : ''}
-                  ${wasUpdated && !isMissing ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300" title="Columnas actualizadas (${escapeHtml(rec._updatedAt)}): ${escapeHtml(rec._changedFields.join(', '))}">ACT</span>` : ''}
                 </div>
               </td>
             `;
@@ -4218,7 +4362,7 @@
       const records = masterRecords.filter(r => !r._missingInMegalogic);
       const totalAsignados = records.length;
 
-      const isFinalizado = (est) => ['FINALIZADA', 'COMPLETADA', 'ATENDIDA', 'CERRADA'].includes(est);
+      const isFinalizado = (est) => ['FINALIZADA', 'FINALIZADO', 'COMPLETADA', 'ATENDIDA', 'CERRADA'].includes(est);
       const isReprograma = (est) => est === 'REPROGRAMA' || est === 'REGESTIÓN' || est === 'REGESTION';
       const isCancelado = (est) => (
         est.includes('CANCEL') || est.includes('ANULAD') || est.includes('SUSPEND') ||
@@ -4778,6 +4922,64 @@
       });
     }
 
+    // ===== NOTAS (no cambian el estado; se guardan en la hoja CANCELADOS con ESTADO = NOTA) =====
+    function getNotasDeOrden(orden) {
+      const id = String(orden || '').trim();
+      if (!id) return [];
+      return bitacoraCanceladosList.filter(r =>
+        String(r['ORDEN'] || '').trim() === id &&
+        String(r['ESTADO'] || '').toUpperCase().trim() === 'NOTA'
+      );
+    }
+
+    // ===== NUMERACIÓN DE ATENCIÓN POR TÉCNICO =====
+    // Se numeran (1, 2, 3...) las órdenes que ya tuvieron atención o cierre:
+    //  - En curso: Estado EN CAMINO / INICIADA / EN PROCESO.
+    //  - Cerrada: Estado distinto de AGENDADA, EN CAMINO e INICIADA (aunque haya pasado de AGENDADA
+    //    directo a CANCELADA por gestión interna). No cuentan como cerradas las que siguen
+    //    pendientes de gestión: COORDINADO, ASIGNADA, PENDIENTE, REGISTRADA.
+    // El orden del número lo da la hora MÁS ACTUAL del Historial de Estados (el cierre, si ya cerró).
+    // El número se queda fijo al cerrar la orden. La numeración es por cuadrilla y por día.
+    function getAtencionInicioTs(rec) {
+      const est = String(rec['Estado'] || '').toUpperCase().trim();
+      if (!est) return null;
+      const enCurso = ['EN CAMINO', 'INICIADA', 'EN PROCESO'].includes(est);
+      const pendiente = ['AGENDADA', 'COORDINADO', 'ASIGNADA', 'PENDIENTE', 'REGISTRADA'].includes(est);
+      if (!enCurso && pendiente) return null;
+      const items = String(rec['Historial de Estados'] || '').split(';').map(x => x.trim()).filter(Boolean);
+      const allTs = [];
+      items.forEach(item => {
+        const ts = extractHistoryTimestampMs(item);
+        if (ts !== null) allTs.push(ts);
+      });
+      if (allTs.length > 0) return Math.max(...allTs);
+      const d = parseFechaPeru(rec['Fecha Estado']);
+      return d ? d.getTime() : null;
+    }
+
+    function buildAtencionSeqMap() {
+      const groups = new Map();
+      masterRecords.forEach(rec => {
+        const cuad = String(rec['Cuadrilla'] || '').trim().toUpperCase();
+        const id = String(rec['Nº'] || '').trim();
+        if (!cuad || !id) return;
+        const ts = getAtencionInicioTs(rec);
+        if (ts === null) return;
+        const d = new Date(ts);
+        const p = n => String(n).padStart(2, '0');
+        const fecha = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+        const key = cuad + '|' + fecha;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ id, ts, fecha });
+      });
+      const map = new Map();
+      groups.forEach(list => {
+        list.sort((a, b) => (a.ts - b.ts) || a.id.localeCompare(b.id, 'es', { numeric: true }));
+        list.forEach((it, i) => map.set(it.id, { n: i + 1, total: list.length, isLast: i === list.length - 1, fecha: it.fecha, ts: it.ts }));
+      });
+      return map;
+    }
+
     function renderStatusBadge(status) {
       const s = (status || '').trim();
       if (!s) return '<span class="text-slate-400">-</span>';
@@ -4799,7 +5001,7 @@
       }
 
       let cls = 'bg-slate-100 text-slate-700 border-slate-200';
-      if (lower === 'finalizada' || lower === 'completada' || lower === 'atendida' || lower === 'cerrada') {
+      if (lower === 'finalizada' || lower === 'finalizado' || lower === 'completada' || lower === 'atendida' || lower === 'cerrada') {
         cls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
       } else if (lower === 'pendiente' || lower === 'asignada' || lower === 'registrada') {
         cls = 'bg-amber-50 text-amber-800 border-amber-200';
