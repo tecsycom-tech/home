@@ -696,9 +696,23 @@
 
     <!-- Pestaña Mapa de Órdenes -->
     <div id="tabMapa" class="hidden space-y-4">
+      <div class="mapa-full-btns">
+        <button type="button" onclick="showMainTab('ordenes')">← Volver</button>
+        <button type="button" onclick="toggleMapaFiltros()">Filtros</button>
+      </div>
       <style>
         @keyframes mapaNewPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
         .mapa-new-pulse { animation: mapaNewPulse 1.2s ease-in-out infinite; }
+        /* Mapa a pantalla completa (los modales z-50 quedan por encima) */
+        body.mapa-full { overflow: hidden; }
+        body.mapa-full #tabMapa { position: fixed; inset: 0; z-index: 45; margin: 0; background: #fff; }
+        body.mapa-full #tabMapa > section { height: 100%; display: flex; flex-direction: column; border: 0; border-radius: 0; margin: 0; }
+        body.mapa-full #tabMapa > section > div:first-of-type { display: none; max-height: 45%; overflow-y: auto; flex: none; }
+        body.mapa-full #tabMapa.mapa-con-filtros > section > div:first-of-type { display: block; }
+        body.mapa-full #mapaOrdenes { flex: 1; height: auto !important; min-height: 0 !important; }
+        .mapa-full-btns { display: none; }
+        body.mapa-full .mapa-full-btns { position: absolute; left: 12px; bottom: 16px; z-index: 10; display: flex; gap: 8px; }
+        .mapa-full-btns button { padding: 8px 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 13px; font-weight: 700; color: #334155; box-shadow: 0 2px 8px rgba(0,0,0,.2); cursor: pointer; }
       </style>
       <section class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-200/80 space-y-3">
@@ -3700,7 +3714,13 @@
       const off = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
       document.getElementById('tabBtnOrdenes').className = isMapa ? off : on;
       document.getElementById('tabBtnMapa').className = isMapa ? on : off;
+      document.body.classList.toggle('mapa-full', isMapa);
       if (isMapa) renderMapaOrdenes(true);
+    }
+
+    function toggleMapaFiltros() {
+      document.getElementById('tabMapa').classList.toggle('mapa-con-filtros');
+      if (mapaOrdenesInstance) mapaOrdenesInstance.invalidateSize();
     }
 
     function parseGeoLatLng(raw) {
