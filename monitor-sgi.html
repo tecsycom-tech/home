@@ -325,6 +325,7 @@
       <button id="tabBtnMapa" type="button" onclick="showMainTab('mapa')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
         <i data-lucide="map" class="w-4 h-4"></i> Mapa de Órdenes
       </button>
+      <button type="button" onclick="abrirDescargo()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white" style="background:#FF5A0A"><i data-lucide="mail" class="w-4 h-4"></i> Descargo</button>
     </nav>
 
       <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
@@ -710,6 +711,10 @@
         body.mapa-full #tabMapa > section > div:first-of-type { display: none; max-height: 45%; overflow-y: auto; flex: none; }
         body.mapa-full #tabMapa.mapa-con-filtros > section > div:first-of-type { display: block; }
         body.mapa-full #mapaOrdenes { flex: 1; height: auto !important; min-height: 0 !important; }
+        /* Botones de sección con el mismo tamaño que los de la derecha */
+        nav[aria-label="Secciones"] { flex-shrink: 0; }
+        nav[aria-label="Secciones"], nav[aria-label="Secciones"] + div { align-self: flex-start; }
+        nav[aria-label="Secciones"] button { height: 38px; padding: 0 .75rem; gap: .375rem; white-space: nowrap; }
         .mapa-full-btns { display: none; }
         body.mapa-full .mapa-full-btns { position: absolute; left: 12px; bottom: 16px; z-index: 10; display: flex; gap: 8px; }
         .mapa-full-btns button { padding: 8px 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 13px; font-weight: 700; color: #334155; box-shadow: 0 2px 8px rgba(0,0,0,.2); cursor: pointer; }
@@ -775,6 +780,7 @@
 
       <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
         <span id="modalAddedMeta" class="text-xs text-slate-500"></span>
+        <button type="button" onclick="abrirDescargo(document.getElementById('modalOrderNumber').textContent.trim()); closeDetailModal()" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background:#FF5A0A">✉ Enviar descargo</button>
         <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition cursor-pointer">
           Cerrar ficha
         </button>
@@ -1314,6 +1320,7 @@
       }
 
       return fullSavedRecordsList.some(existing => {
+        if (String((existing && existing['ESTADO_GUARDADO']) || '').toUpperCase().trim() === 'NOTA') return false;
         const existingFechaSolicitud = String((existing && existing['Fecha Solicitud']) || '').replace(/^'+/, '').trim();
         const existingSigWithoutFecha = buildFullRowSignatureWithoutFechaSolicitud(existing);
         return existingSigWithoutFecha === sigWithoutFecha && existingFechaSolicitud === newFechaSolicitud;
@@ -1642,7 +1649,7 @@
         const qNorm = rawQuery.toLowerCase();
         const qExactNum = normalizeExactDni(rawQuery);
 
-        const match = fullSavedRecordsList.find(row => {
+        const match = [...bitacoraCanceladosList, ...bitacoraReprogramaList, ...fullSavedRecordsList].reverse().find(row => {
           const ordenVal = normalizeExactDni(row['Nº'] || row['ORDEN'] || row['OrdenId'] || '');
           const codVal = String(row['Cod Seguimiento Cliente'] || row['CODIGO'] || row['CodiSeguiClien'] || '').trim().toLowerCase();
           const dniVal = normalizeExactDni(row['Número Documento'] || row['DNI'] || row['DOCUMENTO'] || '');
@@ -2020,7 +2027,7 @@
           targetBadge.textContent = 'Actualiza en línea en hoja DATA (no envía a REPROGRAMA/CANCELADOS)';
           targetBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-800';
         } else if (selected === 'NOTA') {
-          targetBadge.textContent = 'NOTA: guarda el comentario en CANCELADOS (icono rojo) y NO cambia el estado';
+          targetBadge.textContent = 'NOTA: guarda en CANCELADOS (icono rojo) + REGISTROS_COMPLETOS y NO cambia el estado';
           targetBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800';
         } else {
           targetBadge.textContent = 'Guarda en DATA + CANCELADOS + REGISTROS_COMPLETOS';
@@ -2098,6 +2105,10 @@
         EXPECTED_HEADERS.forEach(h => { fullNota[h] = String(activeActionRecord[h] || ''); });
         fullNota['ESTADO_GUARDADO'] = 'NOTA';
         fullNota['OBSERVACIONES'] = observacionesUpper;
+        fullNota['FECHA_GUARDADO_DIA'] = fechaGuardadoDia;
+        fullNota['FECHA_HORA_GUARDADO'] = fechaHoraGuardado;
+        fullNota['FECHA_REPROGRAMA'] = '';
+        fullNota['TRAMO'] = '';
 
         const btnNota = document.getElementById('btnSaveActionStatus');
         const prevNotaHtml = btnNota.innerHTML;
@@ -2116,7 +2127,7 @@
               fechaGuardadoDia: fechaGuardadoDia,
               FECHA_VISITA: '', TURNO: '', FEC_REGISTRO: '',
               fechaVisita: '', turno: '', fecRegistro: '',
-              skipFullRecord: true,
+              skipFullRecord: false,
               fullRecord: fullNota
             })
           });
@@ -2124,6 +2135,8 @@
           if (!resN || !resN.ok) {
             throw new Error((resN && resN.error) || 'No se pudo confirmar el guardado en Google Sheets');
           }
+          fullSavedRecordsList.push({ ...fullNota });
+          updateFullSavedBadge();
           bitacoraCanceladosList.push({
             'ORDEN': ordenN,
             'CODIGO': codigoN,
@@ -2136,7 +2149,7 @@
           await pushMasterRecordsToDataSheet(false);
           closeActionStatusModal();
           refreshAllUI();
-          showToast('NOTA guardada. El estado de la orden no cambió.', 'success');
+          showToast('NOTA guardada con el registro completo. El estado de la orden no cambió.', 'success');
         } catch (err) {
           console.error('Error guardando NOTA:', err);
           showToast('Error al guardar la NOTA: ' + err.message, 'error');
@@ -5067,7 +5080,7 @@
       const num = rec['Nº'] || rec['ORDEN'] || '---';
       document.getElementById('modalOrderNumber').textContent = num;
       document.getElementById('modalOrderClient').textContent = `${rec['Cliente'] || 'Sin cliente'} • Doc: ${rec['Número Documento'] || rec['DNI'] || '-'} • [${sourceLabel}]`;
-      document.getElementById('modalOrderStatus').innerHTML = renderStatusBadge(rec['Estado'] || rec['ESTADO_GUARDADO']);
+      document.getElementById('modalOrderStatus').innerHTML = renderStatusBadge(rec['Estado'] || rec['ESTADO_GUARDADO'] || rec['ESTADO']);
 
       const metaParts = [];
       if (rec._addedAt) metaParts.push(`Agregado el ${rec._addedAt}`);
@@ -5075,10 +5088,50 @@
       if (rec._updatedAt) metaParts.push(`Actualizado el ${rec._updatedAt}`);
       document.getElementById('modalAddedMeta').textContent = metaParts.join(' • ');
 
-      document.getElementById('modalBody').innerHTML = buildDetailPanelHtml(rec);
+      document.getElementById('modalBody').innerHTML = buildDetailPanelHtml(rec) + buildHistorialGuardadoHtml(num);
 
       document.getElementById('detailModal').classList.remove('hidden');
       lucide.createIcons();
+    }
+
+    // Historial de auditoría: une REGISTROS_COMPLETOS + CANCELADOS + REPROGRAMA de una orden
+    function buildHistorialGuardadoHtml(orden) {
+      const id = String(orden || '').replace(/^'+/, '').trim();
+      if (!id || id === '---') return '';
+      const items = new Map();
+      const add = (row, hoja) => {
+        if (String(row['Nº'] || row['ORDEN'] || '').replace(/^'+/, '').trim() !== id) return;
+        const estado = String(row['ESTADO_GUARDADO'] || row['ESTADO'] || row['Estado'] || '').toUpperCase().trim();
+        const obs = String(row['OBSERVACIONES'] || '').trim();
+        const fecha = String(row['FECHA_HORA_GUARDADO'] || row['FECHA Y HORA GUARDADO'] || row['FEC_REGISTRO'] || '').replace(/^'+/, '').trim();
+        const visita = String(row['FECHA_REPROGRAMA'] || row['FECHA_VISITA'] || '').replace(/^'+/, '').trim();
+        const tramo = String(row['TRAMO'] || row['TURNO'] || '').trim();
+        const ts = Number(parseFechaPeru(fecha)) || Date.parse(fecha) || 0;
+        const key = [estado, obs.toUpperCase(), ts || fecha].join('|');
+        if (!items.has(key)) items.set(key, { estado, obs, fecha, visita, tramo, ts, hojas: [] });
+        const it = items.get(key);
+        if (!it.hojas.includes(hoja)) it.hojas.push(hoja);
+      };
+      fullSavedRecordsList.forEach(r => add(r, 'REGISTROS_COMPLETOS'));
+      bitacoraCanceladosList.forEach(r => add(r, 'CANCELADOS'));
+      bitacoraReprogramaList.forEach(r => add(r, 'REPROGRAMA'));
+
+      const list = [...items.values()].sort((a, b) => b.ts - a.ts);
+      const filas = list.map(it => `
+        <div class="rounded-xl border ${it.estado === 'NOTA' ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'} p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-900">${escapeHtml(it.estado || '-')}</span>
+            <span class="text-[11px] text-slate-500">${escapeHtml(it.fecha || 'Sin fecha')}</span>
+          </div>
+          <p class="text-xs text-slate-700 mt-1 whitespace-pre-wrap">${escapeHtml(it.obs || 'Sin observación')}</p>
+          ${it.visita || it.tramo ? `<p class="text-[11px] text-slate-500 mt-1">Reprogramado: ${escapeHtml(it.visita)} ${escapeHtml(it.tramo)}</p>` : ''}
+          <p class="text-[10px] text-slate-400 mt-1">${it.hojas.join(' + ')}</p>
+        </div>`).join('');
+
+      return `<div class="space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Historial de guardados (${list.length})</h4>
+        ${filas || '<p class="text-xs text-slate-400">Sin notas ni estados guardados para esta orden.</p>'}
+      </div>`;
     }
 
     function closeDetailModal() {
@@ -5828,5 +5881,270 @@
   });
 })();
 </script>
+  <!-- ===== DESCARGO POR CORREO ===== -->
+  <div id="mailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-slate-900/60">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="max-height:94vh">
+      <div class="px-5 py-4 text-white flex justify-between items-center" style="background:linear-gradient(135deg,#0f172a,#FF5A0A)">
+        <div><h3 class="font-extrabold text-lg" ondblclick="const c=document.getElementById('mConfig'); c.hidden=!c.hidden">Descargo por correo</h3><p class="text-xs opacity-80">Quiebres, casos puntuales y auditoría</p></div>
+        <button type="button" onclick="cerrarDescargo()" class="text-xl px-2">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-sm">
+        <div class="flex gap-2"><input id="mOrden" placeholder="Nº de orden" class="mi"><button type="button" onclick="cargarOrdenDescargo()" class="px-4 rounded-xl bg-slate-900 text-white text-xs font-bold">Cargar datos</button></div>
+        <div id="mDatos" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3">Sin orden cargada.</div>
+        <div class="border border-slate-300 rounded-xl p-2">
+          <input type="hidden" id="mPara"><p class="text-xs font-bold mb-1">Para</p>
+          <div id="mParaChips" class="flex flex-wrap gap-1 mb-1"></div>
+          <input id="mParaNuevo" placeholder="Escribe un correo y pulsa Enter o ;" class="mi" onkeydown="if(event.key==='Enter'||event.key===';'){event.preventDefault();agregarCorreos('mPara')}" onchange="agregarCorreos('mPara')">
+        </div>
+        <div class="border border-slate-300 rounded-xl p-2">
+          <input type="hidden" id="mCc"><p class="text-xs font-bold mb-1">CC (copia)</p>
+          <div id="mCcChips" class="flex flex-wrap gap-1 mb-1"></div>
+          <input id="mCcNuevo" placeholder="Escribe un correo y pulsa Enter o ;" class="mi" onkeydown="if(event.key==='Enter'||event.key===';'){event.preventDefault();agregarCorreos('mCc')}" onchange="agregarCorreos('mCc')">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="mMotivo" class="mi" onchange="asuntoDescargo()"><option>QUIEBRE DE ORDEN</option><option>REPROGRAMACIÓN</option><option>CANCELACIÓN</option><option>CASO PUNTUAL</option><option>DESCARGO DE AUDITORÍA</option></select>
+          <input id="mAsunto" placeholder="Asunto" class="mi">
+        </div>
+        <textarea id="mTexto" lang="es-419" spellcheck="true" onchange="corregirDescargo()" oninput="errores=[]; document.getElementById('mOrto').textContent=''" rows="6" placeholder="Escribe tu descargo: qué pasó, qué se hizo y qué solicitas." class="mi"></textarea>
+        <div class="text-xs"><button type="button" onclick="corregirDescargo()" class="px-3 py-1.5 rounded-lg border border-slate-300 font-bold">Revisar ortografía</button><div id="mOrto" class="mt-2"></div></div>
+        <input id="mFirma" placeholder="Firma (nombre y cargo)" class="mi">
+        <label class="flex gap-2 text-xs"><input type="checkbox" id="mHist" checked> Incluir historial de notas y estados</label>
+        <div><p class="text-xs font-bold mb-1">Imágenes de evidencia (máx. 8)</p><input type="file" accept="image/*" multiple onchange="agregarImagenesDescargo(this)" class="text-xs"><div id="mImgs" class="flex flex-wrap gap-2 mt-2"></div></div>
+        <div id="mPrev" class="hidden border border-slate-200 rounded-xl overflow-hidden"></div>
+        <details id="mConfig" class="text-xs border border-slate-200 rounded-xl p-3"><summary class="font-bold cursor-pointer">Configuración de envío (solo una vez)</summary>
+          <input id="mUrl" placeholder="URL del Apps Script de correo (termina en /exec)" class="mi mt-2">
+          <input id="mClave" type="password" placeholder="Clave de envío" class="mi mt-2"></details>
+      </div>
+      <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
+        <button type="button" onclick="previaDescargo()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Vista previa</button>
+        <button type="button" id="mEnviar" onclick="enviarDescargo()" class="px-5 py-2 rounded-xl text-white text-xs font-bold" style="background:#FF5A0A">Enviar correo</button>
+      </div>
+    </div>
+  </div>
+  <style>.mi{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;font-size:13px}</style>
+  <script>
+    let mailRec = null, mailImgs = [];
+    const mv = id => document.getElementById(id).value.trim();
+    const CAMPOS_CORREO = ['Nº','Cod Seguimiento Cliente','Número Documento','Cliente','Estado','Cuadrilla','Fecha Solicitud','Tipo Trabajo','Dirección','Móvil'];
+
+    // Formulario limpio en cada apertura (se conservan Para, CC, Firma y la configuración)
+    function limpiarDescargo() {
+      mailRec = null; mailImgs = []; textoRevisado = ''; errores = []; sinRevision = false;
+      document.getElementById('mOrto').textContent = '';
+      ['mOrden','mAsunto','mTexto','mParaNuevo','mCcNuevo'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('mMotivo').selectedIndex = 0;
+      document.getElementById('mHist').checked = true;
+      document.getElementById('mDatos').textContent = 'Sin orden cargada.';
+      const previa = document.getElementById('mPrev');
+      previa.innerHTML = ''; previa.classList.add('hidden');
+      document.querySelector('#mailModal input[type=file]').value = '';
+      pintarImagenesDescargo();
+    }
+    function abrirDescargo(orden) {
+      limpiarDescargo();
+      try {
+        ['mUrl','mClave','mPara','mCc','mFirma'].forEach(id => { const v = localStorage.getItem('sgi_' + id); if (v && !mv(id)) document.getElementById(id).value = v; });
+      } catch (e) {}
+      pintarCorreos('mPara'); pintarCorreos('mCc');
+      // URL y clave ya guardadas: no se muestran (doble clic en el título para cambiarlas)
+      document.getElementById('mConfig').hidden = !!(mv('mUrl') && mv('mClave'));
+      const m = document.getElementById('mailModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      if (orden && orden !== '---') { document.getElementById('mOrden').value = orden; cargarOrdenDescargo(); }
+    }
+    // Destinatarios persistentes: se guardan en esta PC al agregar o eliminar (separador ;)
+    const listaCorreos = id => mv(id).split(/[;,\s]+/).filter(Boolean);
+    function guardarCorreos(id, lista) {
+      document.getElementById(id).value = lista.join('; ');
+      try { localStorage.setItem('sgi_' + id, lista.join('; ')); } catch (e) {}
+      pintarCorreos(id);
+    }
+    function pintarCorreos(id) {
+      document.getElementById(id + 'Chips').innerHTML = listaCorreos(id).map((c, i) =>
+        `<span class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs">${escapeHtml(c)}<button type="button" title="Eliminar" onclick="quitarCorreo('${id}',${i})" class="text-rose-600 font-bold">×</button></span>`).join('');
+    }
+    function quitarCorreo(id, i) {
+      const lista = listaCorreos(id); lista.splice(i, 1); guardarCorreos(id, lista);
+    }
+    function agregarCorreos(id) {
+      const caja = document.getElementById(id + 'Nuevo');
+      const lista = listaCorreos(id), malos = [];
+      caja.value.split(/[;,\n]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
+        // admite el formato de Outlook: Nombre <correo@dominio.com>
+        const c = ((t.match(/<([^>]+)>/) || [])[1] || t).trim().toLowerCase();
+        if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c)) malos.push(t);
+        else if (!lista.includes(c)) lista.push(c);
+      });
+      caja.value = malos.join('; ');
+      guardarCorreos(id, lista);
+      if (malos.length) showToast('Correo no válido: ' + malos.join(', '), 'warning');
+    }
+    function cerrarDescargo() {
+      const m = document.getElementById('mailModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function cargarOrdenDescargo() {
+      const id = mv('mOrden');
+      if (!mailRec || String(mailRec['Nº'] || mailRec['ORDEN']).trim() !== id) {
+        mailImgs = []; pintarImagenesDescargo();
+        document.getElementById('mTexto').value = '';
+        document.getElementById('mPrev').classList.add('hidden');
+      }
+      mailRec = [...bitacoraCanceladosList, ...bitacoraReprogramaList, ...fullSavedRecordsList, ...masterRecords].reverse()
+        .find(r => String(r['Nº'] || r['ORDEN'] || '').replace(/^'+/, '').trim() === id) || null;
+      document.getElementById('mDatos').innerHTML = mailRec
+        ? CAMPOS_CORREO.filter(k => mailRec[k]).map(k => `<b>${k}:</b> ${escapeHtml(String(mailRec[k]))}`).join('<br>') || `Orden ${escapeHtml(id)}`
+        : 'No se encontró la orden. Sincroniza y vuelve a intentar.';
+      asuntoDescargo();
+    }
+    function asuntoDescargo() {
+      const cli = mailRec && mailRec['Cliente'] ? ' - ' + mailRec['Cliente'] : '';
+      document.getElementById('mAsunto').value = mv('mMotivo') + (mv('mOrden') ? ' | Orden ' + mv('mOrden') : '') + cli;
+    }
+    async function agregarImagenesDescargo(input) {
+      for (const f of [...input.files].slice(0, 8 - mailImgs.length)) {
+        try {
+          const bmp = await createImageBitmap(f);
+          const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+          const c = document.createElement('canvas');
+          c.width = bmp.width * k; c.height = bmp.height * k;
+          const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+          x.drawImage(bmp, 0, 0, c.width, c.height);
+          mailImgs.push({ nombre: f.name.replace(/\.\w+$/, '') + '.jpg', url: c.toDataURL('image/jpeg', 0.8) });
+        } catch (e) { showToast('No se pudo leer la imagen ' + f.name, 'error'); }
+      }
+      input.value = ''; pintarImagenesDescargo();
+    }
+    function pintarImagenesDescargo() {
+      document.getElementById('mImgs').innerHTML = mailImgs.map((im, i) =>
+        `<div class="relative"><img src="${im.url}" class="h-20 w-20 object-cover rounded-lg border"><button type="button" onclick="mailImgs.splice(${i},1);pintarImagenesDescargo()" class="absolute top-0 right-0 bg-rose-600 text-white rounded-full w-5 h-5 text-xs">×</button></div>`).join('');
+    }
+    function htmlDescargo(vista) {
+      const e = s => escapeHtml(String(s));
+      const titulo = t => `<h3 style="font-size:13px;color:#FF5A0A;text-transform:uppercase;margin:22px 0 8px">${t}</h3>`;
+      const filas = CAMPOS_CORREO.filter(k => mailRec && mailRec[k]).map(k =>
+        `<tr><td style="padding:6px 10px;border:1px solid #e2e8f0;background:#f8fafc;font-weight:bold;width:35%">${k}</td><td style="padding:6px 10px;border:1px solid #e2e8f0">${e(mailRec[k])}</td></tr>`).join('');
+      let hist = '';
+      if (document.getElementById('mHist').checked) {
+        const d = document.createElement('div');
+        d.innerHTML = buildHistorialGuardadoHtml(mv('mOrden'));
+        hist = [...d.querySelectorAll('.rounded-xl')].map(card =>
+          `<div style="border-left:4px solid #FF5A0A;background:#f8fafc;padding:8px 12px;margin-bottom:6px">${[...card.querySelectorAll('span,p')].map(n => e(n.textContent.trim())).join('<br>')}</div>`).join('');
+      }
+      let estados = '';
+      if (document.getElementById('mHist').checked && mailRec) {
+        const items = String(mailRec['Historial de Estados'] || '').split(';').map(x => x.trim()).filter(Boolean);
+        let ultimo = items.length - 1, max = -Infinity;
+        items.forEach((h, i) => { const t = extractHistoryTimestampMs(h); if (t !== null && t >= max) { max = t; ultimo = i; } });
+        estados = items.map((h, i) =>
+          `<div style="padding:10px;margin-bottom:8px;border-radius:8px;${i === ultimo ? 'border:2px solid #f43f5e;background:#fff1f2;font-weight:bold' : 'border:1px solid #e2e8f0;background:#f8fafc'}">${e(h)}</div>`).join('');
+      }
+      const imgs = mailImgs.map((im, i) => `<img src="${vista ? im.url : 'cid:img' + i}" alt="Evidencia ${i + 1}" style="max-width:100%;border-radius:8px;margin-bottom:10px;display:block">`).join('');
+      return `<div style="max-width:640px;margin:auto;font-family:Arial,sans-serif;color:#0f172a;border:1px solid #e2e8f0">
+        <div style="background:#0f172a;border-bottom:5px solid #FF5A0A;color:#fff;padding:20px"><div style="font-size:11px">INVERSIONES TECSYCOM S.A.C.</div><div style="font-size:20px;font-weight:bold;margin-top:4px">${e(mv('mMotivo'))}</div></div>
+        <div style="padding:20px;font-size:13px;line-height:1.5">
+          ${filas ? titulo('Datos del registro') + `<table style="border-collapse:collapse;width:100%">${filas}</table>` : ''}
+          ${titulo('Descargo')}<div style="white-space:pre-wrap">${e(mv('mTexto'))}</div>
+          ${hist ? titulo('Historial') + hist : ''}
+          ${estados ? titulo('Historial de Estados') + estados : ''}
+          ${imgs ? titulo('Evidencias') + imgs : ''}
+          <p style="margin-top:24px;white-space:pre-wrap">Atentamente,<br><b>${e(mv('mFirma'))}</b></p>
+        </div></div>`;
+    }
+    // Corrige automáticamente solo tildes y la ñ (no cambia palabras, nombres ni códigos)
+    let textoRevisado = '', correccion = null, errores = [], sinRevision = false;
+    function pintarErrores() {
+      document.getElementById('mOrto').innerHTML = errores.length
+        ? `<div class="border border-rose-300 bg-rose-50 rounded-xl p-3 space-y-1.5"><p class="font-bold text-rose-700">Posibles errores: ${errores.length}</p>` +
+          errores.map((er, i) => `<div><span class="font-bold text-rose-700 underline decoration-wavy">${escapeHtml(er.mal)}</span> <span class="text-slate-500">${escapeHtml(er.nota)}</span> ` +
+            er.opciones.map((o, j) => `<button type="button" onclick="aplicarSugerencia(${i},${j})" class="ml-1 px-2 py-0.5 rounded-md bg-white border border-slate-300 font-bold">${escapeHtml(o)}</button>`).join('') + '</div>').join('') + '</div>'
+        : '<p class="text-emerald-700 font-bold">✓ No se detectaron errores.</p>';
+    }
+    function aplicarSugerencia(i, j) {
+      const er = errores[i], caja = document.getElementById('mTexto');
+      if (er && caja.value.substr(er.pos, er.mal.length) === er.mal) {
+        caja.value = caja.value.slice(0, er.pos) + er.opciones[j] + caja.value.slice(er.pos + er.mal.length);
+      }
+      textoRevisado = '';
+      corregirDescargo();
+    }
+    function corregirDescargo() {
+      const caja = document.getElementById('mTexto'), original = caja.value;
+      if (correccion) return correccion.then(corregirDescargo);
+      if (!original.trim() || original === textoRevisado) return Promise.resolve();
+      const base = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      correccion = (async () => {
+        try {
+          const res = await fetch('https://api.languagetool.org/v2/check', {
+            method: 'POST', body: new URLSearchParams({ text: original, language: 'es' }),
+            signal: AbortSignal.timeout(8000)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (caja.value !== original) return;
+          let texto = original;
+          data.matches.sort((a, b) => b.offset - a.offset).forEach(m => {
+            const mal = original.substr(m.offset, m.length);
+            const bien = m.replacements.map(r => r.value).find(v => v !== mal && base(v) === base(mal));
+            if (bien) texto = texto.slice(0, m.offset) + bien + texto.slice(m.offset + m.length);
+          });
+          caja.value = textoRevisado = texto;
+          sinRevision = false;
+          // lo que no es solo una tilde se muestra para que la persona decida
+          errores = data.matches.slice().reverse().map(m => ({
+            pos: m.offset, mal: original.substr(m.offset, m.length), nota: m.shortMessage || m.message,
+            opciones: m.replacements.slice(0, 3).map(r => r.value)
+          })).filter(er => texto.substr(er.pos, er.mal.length) === er.mal);
+          pintarErrores();
+          if (texto !== original) showToast('Se corrigieron las tildes del descargo. Revísalo.', 'info');
+        } catch (e) {
+          sinRevision = true; errores = [];
+          document.getElementById('mOrto').textContent = 'No se pudo revisar la ortografía. Revisa el texto antes de enviar.';
+          showToast('No se pudo revisar la ortografía ahora.', 'warning');
+        }
+      })().finally(() => { correccion = null; });
+      return correccion;
+    }
+    async function previaDescargo() {
+      await corregirDescargo();
+      const p = document.getElementById('mPrev');
+      p.innerHTML = htmlDescargo(true); p.classList.remove('hidden'); p.scrollIntoView({ behavior: 'smooth' });
+    }
+    async function enviarDescargo() {
+      const boton = document.getElementById('mEnviar');
+      if (boton.disabled) return;
+      agregarCorreos('mPara'); agregarCorreos('mCc');
+      if (mv('mParaNuevo') || mv('mCcNuevo')) return;
+      boton.disabled = true;
+      await corregirDescargo();
+      boton.disabled = false;
+      if (!mv('mPara') || !mv('mAsunto') || !mv('mTexto')) return showToast('Completa Para, Asunto y el descargo.', 'warning');
+      if (!mv('mUrl') || !mv('mClave')) return showToast('Falta la Configuración de envío (URL y clave).', 'warning');
+      if (mailRec && String(mailRec['Nº'] || mailRec['ORDEN']).trim() !== mv('mOrden')) return showToast('Cambiaste el Nº de orden: pulsa Cargar datos.', 'warning');
+      try { ['mUrl','mClave','mPara','mCc','mFirma'].forEach(id => localStorage.setItem('sgi_' + id, mv(id))); } catch (e) {}
+      const aviso = sinRevision ? 'ATENCIÓN: no se pudo revisar la ortografía.\n\n'
+        : errores.length ? `ATENCIÓN: hay ${errores.length} posibles errores de escritura.\n\n` : '';
+      if (!confirm(aviso + '¿Enviar el correo a: ' + mv('mPara') + (mv('mCc') ? ', ' + mv('mCc') : '') + '?')) return;
+      const btn = document.getElementById('mEnviar');
+      btn.disabled = true; btn.textContent = 'Enviando...';
+      try {
+        const res = await fetch(mv('mUrl'), {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            clave: mv('mClave'), para: listaCorreos('mPara').join(','), cc: listaCorreos('mCc').join(','), asunto: mv('mAsunto'),
+            texto: mv('mTexto'), html: htmlDescargo(false),
+            imagenes: mailImgs.map(im => ({ nombre: im.nombre, data: im.url.split(',')[1] }))
+          })
+        });
+        const r = await res.json();
+        if (!r.ok) throw new Error(r.error);
+        showToast('Correo enviado correctamente.', 'success');
+        cerrarDescargo();
+      } catch (err) {
+        document.getElementById('mConfig').hidden = false;
+        showToast('No se pudo confirmar el envío: ' + err.message + '. Revisa tu bandeja de Enviados antes de reintentar.', 'error');
+      } finally { btn.disabled = false; btn.textContent = 'Enviar correo'; }
+    }
+  </script>
 </body>
 </html>
