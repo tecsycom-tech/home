@@ -5885,7 +5885,7 @@
   <div id="mailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-slate-900/60">
     <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="max-height:94vh">
       <div class="px-5 py-4 text-white flex justify-between items-center" style="background:linear-gradient(135deg,#0f172a,#FF5A0A)">
-        <div><h3 class="font-extrabold text-lg" ondblclick="const c=document.getElementById('mConfig'); c.hidden=!c.hidden">Descargo por correo</h3><p class="text-xs opacity-80">Quiebres, casos puntuales y auditoría</p></div>
+        <div><h3 class="font-extrabold text-lg">Descargo por correo</h3><p class="text-xs opacity-80">Quiebres, casos puntuales y auditoría</p></div>
         <button type="button" onclick="cerrarDescargo()" class="text-xl px-2">✕</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-3 text-sm">
@@ -5911,9 +5911,6 @@
         <label class="flex gap-2 text-xs"><input type="checkbox" id="mHist" checked> Incluir historial de notas y estados</label>
         <div><p class="text-xs font-bold mb-1">Imágenes de evidencia (máx. 8)</p><input type="file" accept="image/*" multiple onchange="agregarImagenesDescargo(this)" class="text-xs"><div id="mImgs" class="flex flex-wrap gap-2 mt-2"></div></div>
         <div id="mPrev" class="hidden border border-slate-200 rounded-xl overflow-hidden"></div>
-        <details id="mConfig" class="text-xs border border-slate-200 rounded-xl p-3"><summary class="font-bold cursor-pointer">Configuración de envío (solo una vez)</summary>
-          <input id="mUrl" placeholder="URL del Apps Script de correo (termina en /exec)" class="mi mt-2">
-          <input id="mClave" type="password" placeholder="Clave de envío" class="mi mt-2"></details>
       </div>
       <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
         <button type="button" onclick="previaDescargo()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Vista previa</button>
@@ -5924,6 +5921,8 @@
   <style>.mi{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;font-size:13px}</style>
   <script>
     let mailRec = null, mailImgs = [];
+    const MAIL_URL = 'https://script.google.com/macros/s/AKfycbwrgYtSbO3fYI3_1nYd4Hefm_35LyoldnceE05vd_Og1u5xfUkH9UkmRJ24yBDp9oaJ/exec';
+    const MAIL_CLAVE = 'cEKRh9-pDaZ2m-8cSSyj-aYRMSQ';
     const mv = id => document.getElementById(id).value.trim();
     const CAMPOS_CORREO = ['Nº','Cod Seguimiento Cliente','Número Documento','Cliente','Estado','Cuadrilla','Fecha Solicitud','Tipo Trabajo','Dirección','Móvil'];
 
@@ -5943,11 +5942,9 @@
     function abrirDescargo(orden) {
       limpiarDescargo();
       try {
-        ['mUrl','mClave','mPara','mCc','mFirma'].forEach(id => { const v = localStorage.getItem('sgi_' + id); if (v && !mv(id)) document.getElementById(id).value = v; });
+        ['mPara','mCc','mFirma'].forEach(id => { const v = localStorage.getItem('sgi_' + id); if (v && !mv(id)) document.getElementById(id).value = v; });
       } catch (e) {}
       pintarCorreos('mPara'); pintarCorreos('mCc');
-      // URL y clave ya guardadas: no se muestran (doble clic en el título para cambiarlas)
-      document.getElementById('mConfig').hidden = !!(mv('mUrl') && mv('mClave'));
       const m = document.getElementById('mailModal');
       m.classList.remove('hidden'); m.classList.add('flex');
       if (orden && orden !== '---') { document.getElementById('mOrden').value = orden; cargarOrdenDescargo(); }
@@ -6119,19 +6116,18 @@
       await corregirDescargo();
       boton.disabled = false;
       if (!mv('mPara') || !mv('mAsunto') || !mv('mTexto')) return showToast('Completa Para, Asunto y el descargo.', 'warning');
-      if (!mv('mUrl') || !mv('mClave')) return showToast('Falta la Configuración de envío (URL y clave).', 'warning');
       if (mailRec && String(mailRec['Nº'] || mailRec['ORDEN']).trim() !== mv('mOrden')) return showToast('Cambiaste el Nº de orden: pulsa Cargar datos.', 'warning');
-      try { ['mUrl','mClave','mPara','mCc','mFirma'].forEach(id => localStorage.setItem('sgi_' + id, mv(id))); } catch (e) {}
+      try { ['mPara','mCc','mFirma'].forEach(id => localStorage.setItem('sgi_' + id, mv(id))); } catch (e) {}
       const aviso = sinRevision ? 'ATENCIÓN: no se pudo revisar la ortografía.\n\n'
         : errores.length ? `ATENCIÓN: hay ${errores.length} posibles errores de escritura.\n\n` : '';
       if (!confirm(aviso + '¿Enviar el correo a: ' + mv('mPara') + (mv('mCc') ? ', ' + mv('mCc') : '') + '?')) return;
       const btn = document.getElementById('mEnviar');
       btn.disabled = true; btn.textContent = 'Enviando...';
       try {
-        const res = await fetch(mv('mUrl'), {
+        const res = await fetch(MAIL_URL, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            clave: mv('mClave'), para: listaCorreos('mPara').join(','), cc: listaCorreos('mCc').join(','), asunto: mv('mAsunto'),
+            clave: MAIL_CLAVE, para: listaCorreos('mPara').join(','), cc: listaCorreos('mCc').join(','), asunto: mv('mAsunto'),
             texto: mv('mTexto'), html: htmlDescargo(false),
             imagenes: mailImgs.map(im => ({ nombre: im.nombre, data: im.url.split(',')[1] }))
           })
@@ -6141,7 +6137,6 @@
         showToast('Correo enviado correctamente.', 'success');
         cerrarDescargo();
       } catch (err) {
-        document.getElementById('mConfig').hidden = false;
         showToast('No se pudo confirmar el envío: ' + err.message + '. Revisa tu bandeja de Enviados antes de reintentar.', 'error');
       } finally { btn.disabled = false; btn.textContent = 'Enviar correo'; }
     }
