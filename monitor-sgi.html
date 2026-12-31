@@ -1060,7 +1060,7 @@
 
   <script>
     const STORAGE_KEY = 'sgi_ordenes_base_v2';
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwrgYtSbO3fYI3_1nYd4Hefm_35LyoldnceE05vd_Og1u5xfUkH9UkmRJ24yBDp9oaJ/exec';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQY63v4Yaoh2kcUIcexLQpjsfPHIQB5N_4vwWYKHLYPqGZkfg38bm281vPTELPiw4M/exec';
     const PASTE_AUTO_CLEAR_MS = 3 * 60 * 1000; // 3 minutos
     const AUTO_PROCESS_ON_PASTE = true; // Procesar al pegar habilitado internamente
 
@@ -1284,7 +1284,8 @@
         const orderId = String(row['Nº'] || row['ORDEN'] || '').trim();
         const savedEstado = String(row['ESTADO_GUARDADO'] || row['Estado'] || '').toUpperCase().trim();
         const savedDay = String(row['FECHA_GUARDADO_DIA'] || '').trim();
-        if (orderId && savedEstado && savedEstado !== 'NOTA' && savedDay === today) {
+        if (orderId && savedEstado && savedEstado !== 'NOTA' && savedDay === today &&
+            !(parseFechaPeru(row['FECHA_HORA_GUARDADO']) < parseFechaPeru((latestByOrderToday.get(orderId) || {}).fechaHora))) {
           latestByOrderToday.set(orderId, {
             estado: savedEstado,
             savedDay,
@@ -1305,12 +1306,22 @@
         const infoTs = parseFechaPeru(info && info.fechaHora);
         const localCoordinadoIsNewer = isLocalCoordinadoToday && (!infoTs || !localTs || localTs >= infoTs);
 
-        if (info && !localCoordinadoIsNewer) {
+        const cambioTs = parseFechaPeru(rec._statusUpdatedAt);
+        const cambioMasReciente = Boolean(info && infoTs && cambioTs && cambioTs > infoTs);
+        if (cambioMasReciente) {
+          if (rec._savedEstadoToday) {
+            delete rec._savedEstadoToday;
+            delete rec._savedEstadoDate;
+            delete rec._savedEstadoMeta;
+            changed = true;
+          }
+        } else if (info && !localCoordinadoIsNewer) {
           rec._savedEstadoToday = info.estado;
           rec._savedEstadoDate = info.savedDay;
           rec._savedEstadoMeta = info;
           if (String(rec['Estado'] || '').toUpperCase().trim() !== info.estado) {
             rec['Estado'] = info.estado;
+            rec._statusUpdatedAt = info.fechaHora;
             changed = true;
           }
         } else if (isLocalCoordinadoToday) {
@@ -1441,6 +1452,7 @@
             localChangeSeq !== seqAtStart || isSyncingDataSheet || pendingDataSheetPush;
 
           if (Array.isArray(data.dataRecords) && !localChangedMeanwhile) {
+            const estadoLocal = new Map(masterRecords.map(r => [String(r['Nº'] || '').trim(), r]));
             masterRecords = data.dataRecords.map(row => {
               const normalized = {};
               EXPECTED_HEADERS.forEach(h => {
@@ -1477,6 +1489,12 @@
                 }
               }
 
+              const loc = estadoLocal.get(ordId);
+              if (loc && parseFechaPeru(loc._statusUpdatedAt) > (parseFechaPeru(normalized._statusUpdatedAt) || 0)) {
+                ['_statusUpdatedAt', '_prevEstado', '_virtualUpdatedAt', '_virtualObservaciones', '_savedEstadoToday', '_savedEstadoDate']
+                  .forEach(k => { normalized[k] = loc[k] || ''; });
+                normalized['Estado'] = loc['Estado'];
+              }
               return normalized;
             });
             saveToStorage();
@@ -2210,6 +2228,7 @@
         liveRec._savedEstadoDate = fechaGuardadoDia;
         liveRec._virtualObservaciones = observacionesUpper;
         liveRec._virtualUpdatedAt = fechaHoraGuardado;
+        liveRec._statusUpdatedAt = fechaHoraGuardado;
         liveRec._updatedAt = fechaHoraGuardado;
         delete liveRec._prorrogaHastaTs;
         delete liveRec._prorrogaMinutos;
@@ -2296,6 +2315,7 @@
         liveRecAfter._savedEstadoDate = fechaGuardadoDia;
         liveRecAfter._virtualObservaciones = observacionesUpper;
         liveRecAfter._virtualUpdatedAt = fechaHoraGuardado;
+        liveRecAfter._statusUpdatedAt = fechaHoraGuardado;
         liveRecAfter._updatedAt = fechaHoraGuardado;
         delete liveRecAfter._prorrogaHastaTs;
         delete liveRecAfter._prorrogaMinutos;
@@ -3445,6 +3465,11 @@
           const nextEstado = (rec['Estado'] || '').trim();
           const changedFields = [];
 
+          // Gana el estado con fecha y hora más reciente
+          const tManual = parseFechaPeru(existingRec._virtualUpdatedAt);
+          const tNuevo = parseFechaPeru(rec['Fecha Estado']);
+          if (tManual && tNuevo && tNuevo < tManual) rec['Estado'] = existingRec['Estado'];
+
           for (const header of EXPECTED_HEADERS) {
             if (header === 'Nº') continue;
             // Comparación tolerante: ignora apóstrofes iniciales, espacios/saltos de línea repetidos y mayúsculas
@@ -3460,7 +3485,7 @@
           if (changedFields.length > 0) {
             existingRec._updatedAt = formatNow();
             existingRec._changedFields = changedFields;
-            if (nextEstado && prevEstado.toLowerCase() !== nextEstado.toLowerCase()) {
+            if (changedFields.includes('Estado') && nextEstado && prevEstado.toLowerCase() !== nextEstado.toLowerCase()) {
               existingRec._statusUpdatedAt = formatNow();
               existingRec._prevEstado = prevEstado;
               // Si cambió de estado (ej. EN CAMINO -> EN PROCESO o FINALIZADA), limpiar prórroga anterior
@@ -4287,6 +4312,10 @@
               statusChangeHint = prev
                 ? `<span class="block text-[10px] leading-tight font-medium text-slate-500" title="Según Historial de Estados">Antes: ${escapeHtml(prev.estado.toUpperCase())}</span>`
                 : `<span class="block text-[10px] leading-tight font-medium text-slate-400" title="Sin estado anterior en el historial">Antes: -</span>`;
+            }
+
+            if (rec._statusUpdatedAt) {
+              statusChangeHint += `<span class="block text-[10px] leading-tight font-mono text-slate-500 whitespace-nowrap">${escapeHtml(rec._statusUpdatedAt)}</span>`;
             }
 
             const isDuracionInteractive = dil.hasValue;
@@ -6015,8 +6044,7 @@
           <select id="mMotivo" class="mi" onchange="asuntoDescargo()"><option>QUIEBRE DE ORDEN</option><option>REPROGRAMACIÓN</option><option>CANCELACIÓN</option><option>CASO PUNTUAL</option><option>DESCARGO DE AUDITORÍA</option></select>
           <input id="mAsunto" placeholder="Asunto" class="mi">
         </div>
-        <textarea id="mTexto" lang="es-419" spellcheck="true" onchange="corregirDescargo()" oninput="errores=[]; document.getElementById('mOrto').textContent=''" rows="6" placeholder="Escribe tu descargo: qué pasó, qué se hizo y qué solicitas." class="mi"></textarea>
-        <div class="text-xs"><button type="button" onclick="corregirDescargo()" class="px-3 py-1.5 rounded-lg border border-slate-300 font-bold">Revisar ortografía</button><div id="mOrto" class="mt-2"></div></div>
+        <textarea id="mTexto" spellcheck="false" rows="6" placeholder="Escribe tu descargo: qué pasó, qué se hizo y qué solicitas." class="mi"></textarea>
         <input id="mFirma" placeholder="Firma (nombre y cargo)" class="mi">
         <label class="flex gap-2 text-xs"><input type="checkbox" id="mHist" checked> Incluir historial de notas y estados</label>
         <div><p class="text-xs font-bold mb-1">Imágenes de evidencia (máx. 8)</p><input type="file" accept="image/*" multiple onchange="agregarImagenesDescargo(this)" class="text-xs"><div id="mImgs" class="flex flex-wrap gap-2 mt-2"></div></div>
@@ -6024,22 +6052,19 @@
       </div>
       <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
         <button type="button" onclick="previaDescargo()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Vista previa</button>
-        <button type="button" id="mEnviar" onclick="enviarDescargo()" class="px-5 py-2 rounded-xl text-white text-xs font-bold" style="background:#FF5A0A">Enviar correo</button>
+        <button type="button" onclick="descargarEml()" class="px-5 py-2 rounded-xl text-white text-xs font-bold" style="background:#FF5A0A">Abrir en Outlook</button>
       </div>
     </div>
   </div>
   <style>.mi{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;font-size:13px}</style>
   <script>
     let mailRec = null, mailImgs = [];
-    const MAIL_URL = 'https://script.google.com/macros/s/AKfycbwrgYtSbO3fYI3_1nYd4Hefm_35LyoldnceE05vd_Og1u5xfUkH9UkmRJ24yBDp9oaJ/exec';
-    const MAIL_CLAVE = 'cEKRh9-pDaZ2m-8cSSyj-aYRMSQ';
     const mv = id => document.getElementById(id).value.trim();
     const CAMPOS_CORREO = ['Nº','Cod Seguimiento Cliente','Número Documento','Cliente','Estado','Cuadrilla','Fecha Solicitud','Tipo Trabajo','Dirección','Móvil'];
 
     // Formulario limpio en cada apertura (se conservan Para, CC, Firma y la configuración)
     function limpiarDescargo() {
-      mailRec = null; mailImgs = []; textoRevisado = ''; errores = []; sinRevision = false;
-      document.getElementById('mOrto').textContent = '';
+      mailRec = null; mailImgs = [];
       ['mOrden','mAsunto','mTexto','mParaNuevo','mCcNuevo'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('mMotivo').selectedIndex = 0;
       document.getElementById('mHist').checked = true;
@@ -6159,96 +6184,35 @@
         </div></div>`;
     }
     // Corrige automáticamente solo tildes y la ñ (no cambia palabras, nombres ni códigos)
-    let textoRevisado = '', correccion = null, errores = [], sinRevision = false;
-    function pintarErrores() {
-      document.getElementById('mOrto').innerHTML = errores.length
-        ? `<div class="border border-rose-300 bg-rose-50 rounded-xl p-3 space-y-1.5"><p class="font-bold text-rose-700">Posibles errores: ${errores.length}</p>` +
-          errores.map((er, i) => `<div><span class="font-bold text-rose-700 underline decoration-wavy">${escapeHtml(er.mal)}</span> <span class="text-slate-500">${escapeHtml(er.nota)}</span> ` +
-            er.opciones.map((o, j) => `<button type="button" onclick="aplicarSugerencia(${i},${j})" class="ml-1 px-2 py-0.5 rounded-md bg-white border border-slate-300 font-bold">${escapeHtml(o)}</button>`).join('') + '</div>').join('') + '</div>'
-        : '<p class="text-emerald-700 font-bold">✓ No se detectaron errores.</p>';
-    }
-    function aplicarSugerencia(i, j) {
-      const er = errores[i], caja = document.getElementById('mTexto');
-      if (er && caja.value.substr(er.pos, er.mal.length) === er.mal) {
-        caja.value = caja.value.slice(0, er.pos) + er.opciones[j] + caja.value.slice(er.pos + er.mal.length);
-      }
-      textoRevisado = '';
-      corregirDescargo();
-    }
-    function corregirDescargo() {
-      const caja = document.getElementById('mTexto'), original = caja.value;
-      if (correccion) return correccion.then(corregirDescargo);
-      if (!original.trim() || original === textoRevisado) return Promise.resolve();
-      const base = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      correccion = (async () => {
-        try {
-          const res = await fetch('https://api.languagetool.org/v2/check', {
-            method: 'POST', body: new URLSearchParams({ text: original, language: 'es' }),
-            signal: AbortSignal.timeout(8000)
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          if (caja.value !== original) return;
-          let texto = original;
-          data.matches.sort((a, b) => b.offset - a.offset).forEach(m => {
-            const mal = original.substr(m.offset, m.length);
-            const bien = m.replacements.map(r => r.value).find(v => v !== mal && base(v) === base(mal));
-            if (bien) texto = texto.slice(0, m.offset) + bien + texto.slice(m.offset + m.length);
-          });
-          caja.value = textoRevisado = texto;
-          sinRevision = false;
-          // lo que no es solo una tilde se muestra para que la persona decida
-          errores = data.matches.slice().reverse().map(m => ({
-            pos: m.offset, mal: original.substr(m.offset, m.length), nota: m.shortMessage || m.message,
-            opciones: m.replacements.slice(0, 3).map(r => r.value)
-          })).filter(er => texto.substr(er.pos, er.mal.length) === er.mal);
-          pintarErrores();
-          if (texto !== original) showToast('Se corrigieron las tildes del descargo. Revísalo.', 'info');
-        } catch (e) {
-          sinRevision = true; errores = [];
-          document.getElementById('mOrto').textContent = 'No se pudo revisar la ortografía. Revisa el texto antes de enviar.';
-          showToast('No se pudo revisar la ortografía ahora.', 'warning');
-        }
-      })().finally(() => { correccion = null; });
-      return correccion;
-    }
     async function previaDescargo() {
-      await corregirDescargo();
       const p = document.getElementById('mPrev');
       p.innerHTML = htmlDescargo(true); p.classList.remove('hidden'); p.scrollIntoView({ behavior: 'smooth' });
     }
-    async function enviarDescargo() {
-      const boton = document.getElementById('mEnviar');
-      if (boton.disabled) return;
+    function descargarEml() {
       agregarCorreos('mPara'); agregarCorreos('mCc');
       if (mv('mParaNuevo') || mv('mCcNuevo')) return;
-      boton.disabled = true;
-      await corregirDescargo();
-      boton.disabled = false;
       if (!mv('mPara') || !mv('mAsunto') || !mv('mTexto')) return showToast('Completa Para, Asunto y el descargo.', 'warning');
       if (mailRec && String(mailRec['Nº'] || mailRec['ORDEN']).trim() !== mv('mOrden')) return showToast('Cambiaste el Nº de orden: pulsa Cargar datos.', 'warning');
-      try { ['mPara','mCc','mFirma'].forEach(id => localStorage.setItem('sgi_' + id, mv(id))); } catch (e) {}
-      const aviso = sinRevision ? 'ATENCIÓN: no se pudo revisar la ortografía.\n\n'
-        : errores.length ? `ATENCIÓN: hay ${errores.length} posibles errores de escritura.\n\n` : '';
-      if (!confirm(aviso + '¿Enviar el correo a: ' + mv('mPara') + (mv('mCc') ? ', ' + mv('mCc') : '') + '?')) return;
-      const btn = document.getElementById('mEnviar');
-      btn.disabled = true; btn.textContent = 'Enviando...';
-      try {
-        const res = await fetch(MAIL_URL, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            clave: MAIL_CLAVE, para: listaCorreos('mPara').join(','), cc: listaCorreos('mCc').join(','), asunto: mv('mAsunto'),
-            texto: mv('mTexto'), html: htmlDescargo(false),
-            imagenes: mailImgs.map(im => ({ nombre: im.nombre, data: im.url.split(',')[1] }))
-          })
-        });
-        const r = await res.json();
-        if (!r.ok) throw new Error(r.error);
-        showToast('Enviado' + (r.de ? ' desde ' + r.de : '') + ' a: ' + listaCorreos('mPara').join(', ') + '. Si no llega, revisa Spam.', 'success');
-        cerrarDescargo();
-      } catch (err) {
-        showToast('No se pudo confirmar el envío: ' + err.message + '. Revisa tu bandeja de Enviados antes de reintentar.', 'error');
-      } finally { btn.disabled = false; btn.textContent = 'Enviar correo'; }
+      const b64 = t => { let bin = ''; new TextEncoder().encode(t).forEach(c => bin += String.fromCharCode(c)); return btoa(bin); };
+      const cortar = t => t.replace(/.{76}/g, '$&\r\n');
+      // asunto en trozos cortos para que Outlook lo lea bien con tildes
+      const asunto = (Array.from(mv('mAsunto')).join('').match(/.{1,30}/gu) || []).map(t => '=?UTF-8?B?' + b64(t) + '?=').join('\r\n ');
+      const lim = 'sgi_' + Date.now();
+      const partes = ['Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' + cortar(b64(htmlDescargo(false)))]
+        .concat(mailImgs.map((im, n) => {
+          const nombre = String(im.nombre).replace(/[^\w.\- ]/g, '_');
+          return `Content-Type: image/jpeg; name="${nombre}"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <img${n}>\r\nContent-Disposition: inline; filename="${nombre}"\r\n\r\n` + cortar(im.url.split(',')[1]);
+        }));
+      const cc = listaCorreos('mCc').join(', ');
+      const eml = ['X-Unsent: 1', 'To: ' + listaCorreos('mPara').join(', '), ...(cc ? ['Cc: ' + cc] : []), 'Subject: ' + asunto,
+        'MIME-Version: 1.0', `Content-Type: multipart/related; boundary="${lim}"`, '',
+        ...partes.map(x => '--' + lim + '\r\n' + x), '--' + lim + '--', ''].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([eml], { type: 'message/rfc822' }));
+      a.download = 'descargo_' + (mv('mOrden') || 'sgi').replace(/\W/g, '_') + '.eml';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      showToast('Archivo descargado. Ábrelo con Outlook y pulsa Enviar.', 'info');
     }
   </script>
 <!-- ===== INDICADOR DE ANTECEDENTES (REPROGRAMA / CANCELADOS / REGISTROS_COMPLETOS) ===== -->
@@ -6526,6 +6490,7 @@
           delete live._savedEstadoDate;
           delete live._savedEstadoMeta;
           live._updatedAt = formatPeruDateTimeNow();
+          live._statusUpdatedAt = live._updatedAt;
         }
       }
       saveToStorage();
