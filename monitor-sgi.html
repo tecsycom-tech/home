@@ -3958,7 +3958,8 @@
         const turnoChip = t
           ? `<span style="padding:1px 6px;border-radius:7px;font-size:11px;font-weight:900;line-height:16px;background:${t.bg};color:${t.fg};border:1.5px solid ${t.border};box-shadow:0 1px 3px rgba(0,0,0,.3)">${t.label}</span>`
           : '';
-        const estadoChip = `<span style="padding:1px 7px;border-radius:7px;font-size:11px;font-weight:900;line-height:16px;letter-spacing:.2px;background:${col.bg};color:${col.fg};border:1.5px solid ${col.border};white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35)">${escapeHtml(getEstadoMapaShort(estado))}</span>`;
+        const codCli = String(rec['Cod Seguimiento Cliente'] || '').replace(/^'+/, '').trim();
+        const estadoChip = `<span style="padding:1px 7px;border-radius:7px;font-size:11px;font-weight:900;line-height:16px;letter-spacing:.2px;background:${col.bg};color:${col.fg};border:1.5px solid ${col.border};white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35)">${escapeHtml(getEstadoMapaShort(estado))}${codCli ? ' · ' + escapeHtml(codCli) : ''}</span>`;
         const isNueva = Boolean(rec._isRecent);
         if (isNueva) nuevasEnMapa++;
         const nuevaBadge = isNueva
@@ -3984,6 +3985,7 @@
             ${isNueva ? '<div style="color:#15803D;font-weight:800">● Orden nueva (recién ingresada)</div>' : ''}
             <div><b>Orden Nº:</b> ${escapeHtml(rec['Nº'] || '-')}</div>
             <div><b>Cliente:</b> ${escapeHtml(rec['Cliente'] || '-')}</div>
+            <div><b>Código Cliente:</b> ${escapeHtml(codCli || '-')}</div>
             <div><b>Dirección:</b> ${escapeHtml(rec['Dirección'] || '-')}</div>
             <div style="margin-top:6px;display:flex;gap:6px">
               <button type="button" onclick="openDetailModal('${escapeHtml(rec['Nº'])}')" style="padding:3px 10px;border-radius:8px;background:#FF5A0A;color:#fff;font-weight:700;font-size:11px;cursor:pointer;border:0">Ver ficha</button>
@@ -6029,7 +6031,7 @@
   <style>.mi{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;font-size:13px}</style>
   <script>
     let mailRec = null, mailImgs = [];
-    const MAIL_URL = 'https://script.google.com/macros/s/AKfycbwrgYtSbO3fYI3_1nYd4Hefm_35LyoldnceE05vd_Og1u5xfUkH9UkmRJ24yBDp9oaJ/exec';
+    const MAIL_URL = 'https://script.google.com/macros/s/AKfycbzQY63v4Yaoh2kcUIcexLQpjsfPHIQB5N_4vwWYKHLYPqGZkfg38bm281vPTELPiw4M/exec';
     const MAIL_CLAVE = 'cEKRh9-pDaZ2m-8cSSyj-aYRMSQ';
     const mv = id => document.getElementById(id).value.trim();
     const CAMPOS_CORREO = ['Nº','Cod Seguimiento Cliente','Número Documento','Cliente','Estado','Cuadrilla','Fecha Solicitud','Tipo Trabajo','Dirección','Móvil'];
@@ -6242,7 +6244,7 @@
         });
         const r = await res.json();
         if (!r.ok) throw new Error(r.error);
-        showToast('Correo enviado correctamente.', 'success');
+        showToast('Enviado' + (r.de ? ' desde ' + r.de : '') + ' a: ' + listaCorreos('mPara').join(', ') + '. Si no llega, revisa Spam.', 'success');
         cerrarDescargo();
       } catch (err) {
         showToast('No se pudo confirmar el envío: ' + err.message + '. Revisa tu bandeja de Enviados antes de reintentar.', 'error');
