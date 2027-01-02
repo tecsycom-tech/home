@@ -3156,20 +3156,23 @@
 
     function parseTsvFormat(nonEmptyLines) {
       let headers = EXPECTED_HEADERS;
+      let headerHasLead = false;
       const records = [];
 
       for (const line of nonEmptyLines) {
         const cells = line.split('\t').map(c => c.trim());
-        if (cells.includes('Cod Seguimiento Cliente') || cells[0] === 'Nº' || (cells[0] === '' && cells[1] === 'Nº')) {
-          const cleanHeaders = cells[0] === '' ? cells.slice(1) : cells;
-          if (cleanHeaders.length >= 10) headers = cleanHeaders;
+        if (isHeaderRow(cells)) {
+          headerHasLead = cells[0] === '';
+          headers = headerHasLead ? cells.slice(1) : cells;
           continue;
         }
 
-        const offset = cells[0] === '' ? 1 : 0;
-        const firstVal = cells[offset];
+        // Columna vacía inicial (casilla de selección), sin confundirla con un dato vacío
+        const offset = cells[0] === '' && (headerHasLead || headers === EXPECTED_HEADERS || cells.length > headers.length) ? 1 : 0;
+        const nroIdx = Math.max(0, headers.findIndex(h => matchHeaderKey(h) === 'Nº'));
+        const nro = cells[nroIdx + offset];
 
-        if (firstVal && /^\d{5,10}$/.test(firstVal)) {
+        if (nro && /^\d{5,10}$/.test(nro)) {
           const obj = createEmptyRecord();
           headers.forEach((h, idx) => {
             const key = matchHeaderKey(h);
@@ -3177,7 +3180,7 @@
               obj[key] = cells[idx + offset];
             }
           });
-          obj['Nº'] = firstVal;
+          obj['Nº'] = nro;
           records.push(obj);
         }
       }
@@ -3200,7 +3203,8 @@
         if (/^\d{6,9}$/.test(val)) {
           const next1 = (filteredLines[i + 1] || '').trim();
           const next2 = (filteredLines[i + 2] || '').trim();
-          if (/^\d{5,10}$/.test(next1) && /^\d{6,12}$/.test(next2)) {
+          const next3 = (filteredLines[i + 3] || '').trim();
+          if (/^\d{5,10}$/.test(next1) && /^\d{6,12}$/.test(next2) && /[A-Za-z]/.test(next3)) {
             startIndices.push(i);
           }
         }
@@ -3208,18 +3212,64 @@
 
       const records = [];
 
+      // Orden nuevo de columnas: se detecta por los nombres de la fila de encabezados
+      const headerLine = lines.find(l => isHeaderRow(l.split('\t').map(c => c.trim())));
+      const headerKeys = headerLine ? headerLine.split('\t').map(matchHeaderKey) : [];
+      const pos = (k) => headerKeys.indexOf(k);
+      const ordenNuevo = pos('Suscripción') !== -1 && pos('Suscripción') < pos('Código De Seguimiento');
+
       for (let s = 0; s < startIndices.length; s++) {
         const start = startIndices[s];
         const end = s + 1 < startIndices.length ? startIndices[s + 1] : filteredLines.length;
         const block = filteredLines.slice(start, end).map(l => l.trim());
 
         const rec = extractRecordFromBlock(block);
+        if (rec && ordenNuevo) ajustarOrdenNuevo(rec, block);
         if (rec && rec['Nº']) {
           records.push(rec);
         }
       }
 
       return records;
+    }
+
+    // Ubica por contenido los campos que van después de Dirección en el orden nuevo
+    function ajustarOrdenNuevo(rec, block) {
+      const b = block.filter(Boolean);
+      ['Fecha Visita', 'Fecha Estado', 'Región / Zona', 'Email', 'Móvil', 'Fijo', 'Inicio de Visita', 'Fin de Visita',
+        'Proveedeor', 'Código De Seguimiento', 'Id de Proyecto', 'Código Postal', 'Motivo'].forEach(k => rec[k] = '');
+
+      const iSub = b.findIndex(l => l.includes('Paquete:'));
+      const iDoc = b.findIndex(l => l.includes('Cédula') || ['DNI', 'RUC', 'Carnet de Extranjería', 'Pasaporte'].includes(l));
+      const iHist = b.findIndex(l => l.startsWith('Fecha:') && l.includes('Estado:'));
+      const esFecha = (l) => /^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}$/.test(l);
+
+      if (iSub !== -1 && iDoc > iSub) {
+        const medio = b.slice(iSub + 1, iDoc);
+        const fechas = medio.filter(esFecha);
+        rec['Fecha Visita'] = fechas[0] || '';
+        rec['Fecha Estado'] = fechas[1] || '';
+        rec['Región / Zona'] = medio.filter(l => !esFecha(l)).join(' / ');
+      }
+      if (iDoc !== -1) {
+        const contacto = b.slice(iDoc + 1, iHist !== -1 ? iHist : b.length);
+        const fonos = contacto.filter(l => /^\+?\d{1,12}$/.test(l));
+        rec['Móvil'] = fonos[0] || '';
+        rec['Fijo'] = fonos[1] || '';
+        rec['Email'] = contacto.find(l => l.includes('@')) || '';
+      }
+      if (iHist !== -1) {
+        const visitas = b.slice(iHist + 1).filter(l => /^\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}:\d{2}\s*[AP]M$/i.test(l));
+        rec['Inicio de Visita'] = visitas[0] || '';
+        rec['Fin de Visita'] = visitas[1] || '';
+      }
+      const iTec = b.findIndex(l => l.includes('COORDENADA CTO') || l.includes('CTO1/'));
+      if (iTec !== -1) {
+        const cola = b.slice(iTec + 1);
+        rec['Proveedeor'] = cola[0] || '';
+        rec['Código De Seguimiento'] = cola[1] || '';
+        rec['Id de Proyecto'] = cola[2] || '';
+      }
     }
 
     function extractRecordFromBlock(block) {
@@ -3399,9 +3449,21 @@
       return obj;
     }
 
+    function normalizeHeaderName(h) {
+      return String(h || '').replace(/[º°]/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\./g, '').replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase();
+    }
+
     function matchHeaderKey(rawHeader) {
-      const clean = rawHeader.trim().toLowerCase();
-      return EXPECTED_HEADERS.find(h => h.toLowerCase() === clean) || null;
+      const clean = normalizeHeaderName(rawHeader);
+      const alias = { 'cod cliente': 'Cod Seguimiento Cliente', 'documento': 'Número Documento', 'proveedor': 'Proveedeor', 'n': 'Nº' };
+      return EXPECTED_HEADERS.find(h => normalizeHeaderName(h) === clean) || alias[clean] || null;
+    }
+
+    // Fila de encabezados: incluye la columna Nº y varios nombres conocidos, en cualquier orden
+    function isHeaderRow(cells) {
+      const keys = cells.map(matchHeaderKey).filter(Boolean);
+      return keys.includes('Nº') && keys.length >= 10;
     }
 
     function normalizeForCompare(v) {
